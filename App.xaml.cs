@@ -97,6 +97,7 @@ public partial class App : Application
         if (!background || !Settings.StartMinimized || nothingConfigured)
             ShowMain();
 
+        Manager.CheckSchedule(force: true); // si hay programación, pone el vídeo que toca a esta hora
         Manager.Rebuild(); // arranca el vídeo guardado, si lo hay
     }
 

@@ -32,6 +32,8 @@ public sealed class WallpaperManager : IDisposable
     private readonly DispatcherTimer _timer = new();
     private readonly DispatcherTimer _displayTimer = new() { Interval = TimeSpan.FromMilliseconds(1500) };
     private readonly DispatcherTimer _diagTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private readonly DispatcherTimer _scheduleTimer = new() { Interval = TimeSpan.FromSeconds(15) };
+    private string? _scheduleKey;   // franja ya aplicada: un cambio manual de fondo se respeta hasta la siguiente franja
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private readonly StringBuilder _classNameBuf = new(256);
     private readonly StringBuilder _titleBuf = new(256);
@@ -151,8 +153,12 @@ public sealed class WallpaperManager : IDisposable
         SystemEvents.SessionSwitch += OnSessionSwitch;
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         SystemEvents.PowerModeChanged += OnPowerChanged;
+        SystemEvents.TimeChanged += OnTimeChanged;
         BatterySaver.Changed += OnBatterySaverChanged;
         BatterySaver.Start();
+
+        _scheduleTimer.Tick += (_, _) => CheckSchedule();
+        _scheduleTimer.Start();
 
         RefreshIgnoredSet();
     }
@@ -166,6 +172,43 @@ public sealed class WallpaperManager : IDisposable
         SettingsService.Save(_s);
         Rebuild(force: true);
     }
+
+    /// <summary>
+    /// Programación por horas: si ha cambiado la franja (o se fuerza), pone el vídeo que le toca.
+    /// Un cambio manual de fondo se mantiene hasta que empiece la siguiente franja.
+    /// </summary>
+    public void CheckSchedule(bool force = false)
+    {
+        if (!_s.ScheduleEnabled)
+        {
+            _scheduleKey = null;
+            return;
+        }
+
+        var active = ScheduleHelper.GetActive(_s.Schedule, DateTime.Now.TimeOfDay);
+        if (active == null) return;
+
+        var (slot, start) = active.Value;
+        string key = ScheduleHelper.Format(start) + "|" + slot.Video;
+        if (!force && key == _scheduleKey) return;
+        _scheduleKey = key;
+
+        string video = slot.Video!;
+        if (!File.Exists(video))
+        {
+            Logger.Write($"Programación: el vídeo de la franja {slot.Start} no existe: {video}");
+            return;
+        }
+
+        if (HasWallpaper && string.Equals(_s.CurrentVideo, video, StringComparison.OrdinalIgnoreCase)) return;
+
+        Logger.Write($"Programación: franja {slot.Start}, cambiando a {Path.GetFileName(video)}.");
+        Apply(video);
+        LibraryChanged?.Invoke();   // refresca el vídeo marcado como activo en la biblioteca
+    }
+
+    private void OnTimeChanged(object? sender, EventArgs e) =>
+        _dispatcher.BeginInvoke(new Action(() => CheckSchedule(force: true)));
 
     /// <summary>Recrea los anfitriones de fondo con el vídeo actual.</summary>
     public void Rebuild(bool force = false)
@@ -346,10 +389,12 @@ public sealed class WallpaperManager : IDisposable
         _timer.Stop();
         _displayTimer.Stop();
         _diagTimer.Stop();
+        _scheduleTimer.Stop();
         _watcher?.Dispose();
         SystemEvents.SessionSwitch -= OnSessionSwitch;
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         SystemEvents.PowerModeChanged -= OnPowerChanged;
+        SystemEvents.TimeChanged -= OnTimeChanged;
         BatterySaver.Changed -= OnBatterySaverChanged;
         BatterySaver.Stop();
         CancelOptimize();
@@ -972,6 +1017,7 @@ public sealed class WallpaperManager : IDisposable
         if (e.Mode != PowerModes.Resume) return;
         _dispatcher.BeginInvoke(new Action(() =>
         {
+            CheckSchedule();
             if (HasWallpaper) Rebuild(force: true);
         }));
     }

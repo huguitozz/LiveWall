@@ -25,6 +25,7 @@
         <!-- ===================== Iconos (cuadrícula 24x24) ===================== -->
         <StreamGeometry x:Key="IcoLib">M4,4h6v6h-6z M14,4h6v6h-6z M4,14h6v6h-6z M14,14h6v6h-6z</StreamGeometry>
         <StreamGeometry x:Key="IcoPlayCircle">M12,3a9,9 0 1 1 0,18a9,9 0 1 1 0,-18z M10,8.5l5,3.5l-5,3.5z</StreamGeometry>
+        <StreamGeometry x:Key="IcoClock">M12,3a9,9 0 1 1 0,18a9,9 0 1 1 0,-18z M12,7.5v4.8l3.2,2</StreamGeometry>
         <StreamGeometry x:Key="IcoBolt">M13,3L5,13.5h6l-1,7.5l8,-10.5h-6z</StreamGeometry>
         <StreamGeometry x:Key="IcoPauseBars">M8,5v14 M16,5v14</StreamGeometry>
         <StreamGeometry x:Key="IcoSliders">M4,7h9 M17,7h3 M4,17h3 M11,17h9 M15,4.5v5 M9,14.5v5</StreamGeometry>

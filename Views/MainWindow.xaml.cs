@@ -140,7 +140,7 @@ public partial class MainWindow : Window
             StartPreview();
         };
 
-        _pages = new FrameworkElement[] { PageLibrary, PagePlayback, PagePerf, PagePause, PageGeneral };
+        _pages = new FrameworkElement[] { PageLibrary, PageSchedule, PagePlayback, PagePerf, PagePause, PageGeneral };
         LibraryList.ItemsSource = _items;
 
         LoadControls();
@@ -204,10 +204,11 @@ public partial class MainWindow : Window
         int index = (rb.Tag as string) switch
         {
             "lib" => 0,
-            "play" => 1,
-            "perf" => 2,
-            "pause" => 3,
-            "general" => 4,
+            "sched" => 1,
+            "play" => 2,
+            "perf" => 3,
+            "pause" => 4,
+            "general" => 5,
             _ => 0
         };
         if (index == _navIndex) return;
@@ -380,6 +381,7 @@ public partial class MainWindow : Window
 
         EmptyState.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateLibraryButtons();
+        RenderSlots();
     }
 
     private void UpdateLibraryButtons()
@@ -627,6 +629,8 @@ public partial class MainWindow : Window
         ChkPauseLock.IsChecked = _s.PauseOnLock;
         TxtIgnored.Text = string.Join(", ", _s.IgnoredProcesses);
 
+        ChkSchedule.IsChecked = _s.ScheduleEnabled;
+
         ChkStartup.IsChecked = _s.StartWithWindows;
         ChkStartMin.IsChecked = _s.StartMinimized;
         ChkCloseTray.IsChecked = _s.CloseToTray;
@@ -688,6 +692,227 @@ public partial class MainWindow : Window
     }
 
     private void OnSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e) => OnChanged(sender, e);
+
+    // ------------------------------------------------------------------ Programación por horas
+
+    private void OnScheduleToggle(object sender, RoutedEventArgs e)
+    {
+        if (!_ready) return;
+        _s.ScheduleEnabled = ChkSchedule.IsChecked == true;
+        SaveSchedule();
+    }
+
+    /// <summary>Ordena las franjas por hora, guarda, redibuja y aplica enseguida la que toca ahora.</summary>
+    private void SaveSchedule()
+    {
+        _s.Schedule = _s.Schedule
+            .OrderBy(x => ScheduleHelper.TryParseTime(x.Start, out var t) ? t : TimeSpan.MaxValue)
+            .ToList();
+        SettingsService.Save(_s);
+        RenderSlots();
+        _m.CheckSchedule(force: true);
+    }
+
+    private void AddSlot_Click(object sender, RoutedEventArgs e)
+    {
+        if (_s.Library.Count == 0)
+        {
+            UpdateScheduleNote();
+            return;
+        }
+
+        var used = _s.Schedule.Select(x => x.Start).ToHashSet();
+        var valid = ScheduleHelper.Valid(_s.Schedule);
+        var t = valid.Count == 0 ? new TimeSpan(8, 0, 0) : valid[^1].Start + TimeSpan.FromHours(2);
+        t = new TimeSpan(t.Hours, t.Minutes, 0);   // da la vuelta a medianoche
+        for (int i = 0; i < 96 && used.Contains(ScheduleHelper.Format(t)); i++)
+        {
+            t += TimeSpan.FromMinutes(15);
+            t = new TimeSpan(t.Hours, t.Minutes, 0);
+        }
+
+        _s.Schedule.Add(new ScheduleSlot
+        {
+            Start = ScheduleHelper.Format(t),
+            Video = _s.Library[_s.Schedule.Count % _s.Library.Count]
+        });
+        SaveSchedule();
+    }
+
+    private void SlotsPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (_s.Library.Count == 0)
+        {
+            UpdateScheduleNote();
+            return;
+        }
+
+        _s.Schedule = new List<ScheduleSlot>
+        {
+            new() { Start = "07:00", Video = _s.Library[0] },
+            new() { Start = "20:00", Video = _s.Library[Math.Min(1, _s.Library.Count - 1)] }
+        };
+        SaveSchedule();
+    }
+
+    private void UpdateScheduleNote()
+    {
+        if (_s.Library.Count == 0)
+        {
+            TxtSchedNote.Text = "Añade primero vídeos a la biblioteca para poder programarlos.";
+            return;
+        }
+
+        var active = _s.ScheduleEnabled ? ScheduleHelper.GetActive(_s.Schedule, DateTime.Now.TimeOfDay) : null;
+        TxtSchedNote.Text = active == null
+            ? (_s.ScheduleEnabled ? "" : "La programación está desactivada.")
+            : $"Ahora toca: {Path.GetFileNameWithoutExtension(active.Value.Slot.Video)} (desde las {ScheduleHelper.Format(active.Value.Start)}).";
+    }
+
+    private void RenderSlots()
+    {
+        SlotsPanel.Children.Clear();
+        EmptySlots.Visibility = _s.Schedule.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        for (int i = 0; i < _s.Schedule.Count; i++)
+        {
+            var slot = _s.Schedule[i];
+            string range;
+            if (_s.Schedule.Count == 1) range = "todo el día";
+            else
+            {
+                var next = _s.Schedule[(i + 1) % _s.Schedule.Count];
+                range = "hasta las " + next.Start;
+            }
+            SlotsPanel.Children.Add(BuildSlotRow(slot, range));
+        }
+
+        UpdateScheduleNote();
+    }
+
+    private UIElement BuildSlotRow(ScheduleSlot slot, string range)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(118) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        // Hora de inicio
+        var tb = new TextBox
+        {
+            Text = slot.Start,
+            Width = 82,
+            MaxLength = 5,
+            TextAlignment = TextAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Style = (Style)FindResource("Input")
+        };
+        void Commit()
+        {
+            if (!ScheduleHelper.TryParseTime(tb.Text, out var t)) { tb.Text = slot.Start; return; }
+            string norm = ScheduleHelper.Format(t);
+            if (norm == slot.Start) { tb.Text = norm; return; }
+            if (_s.Schedule.Any(x => !ReferenceEquals(x, slot) && x.Start == norm)) { tb.Text = slot.Start; return; }
+            slot.Start = norm;
+            SaveSchedule();
+        }
+        tb.LostFocus += (_, _) => Commit();
+        tb.KeyDown += (_, ev) =>
+        {
+            if (ev.Key != System.Windows.Input.Key.Enter) return;
+            Commit();
+            System.Windows.Input.Keyboard.ClearFocus();
+        };
+        grid.Children.Add(tb);
+
+        // «hasta las HH:mm»
+        var lbl = new TextBlock
+        {
+            Text = range,
+            Style = (Style)FindResource("Hint"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(12, 0, 8, 0)
+        };
+        Grid.SetColumn(lbl, 1);
+        grid.Children.Add(lbl);
+
+        // Vídeo de la franja (lista desplegable con la biblioteca)
+        string name = string.IsNullOrEmpty(slot.Video) ? "Elegir vídeo…"
+            : (File.Exists(slot.Video) ? "" : "(no encontrado) ") + Path.GetFileNameWithoutExtension(slot.Video);
+        var pick = new Button
+        {
+            Style = (Style)FindResource("Btn"),
+            Content = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis },
+            Margin = new Thickness(0, 0, 8, 0),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        Grid.SetColumn(pick, 2);
+
+        var list = new StackPanel();
+        var box = new Border
+        {
+            Background = (Brush)FindResource("Panel"),
+            BorderBrush = (Brush)FindResource("Line"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(6),
+            Child = new ScrollViewer { MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = list }
+        };
+        var popup = new System.Windows.Controls.Primitives.Popup
+        {
+            PlacementTarget = pick,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            StaysOpen = false,
+            AllowsTransparency = true,
+            Child = box
+        };
+        popup.Opened += (_, _) => box.Width = Math.Max(260, pick.ActualWidth);
+        foreach (var path in _s.Library.ToList())
+        {
+            var item = new Button
+            {
+                Style = (Style)FindResource("Btn"),
+                Content = new TextBlock { Text = Path.GetFileNameWithoutExtension(path), TextTrimming = TextTrimming.CharacterEllipsis },
+                Margin = new Thickness(0, 0, 0, 4),
+                Padding = new Thickness(12, 8, 12, 8)
+            };
+            item.Click += (_, _) =>
+            {
+                popup.IsOpen = false;
+                slot.Video = path;
+                SaveSchedule();
+            };
+            list.Children.Add(item);
+        }
+        pick.Click += (_, _) => popup.IsOpen = true;
+        grid.Children.Add(pick);
+
+        // Quitar franja
+        var del = new Button
+        {
+            Style = (Style)FindResource("Btn"),
+            Content = "✕",
+            Padding = new Thickness(13, 8, 13, 8),
+            ToolTip = "Quitar franja"
+        };
+        del.Click += (_, _) =>
+        {
+            _s.Schedule.Remove(slot);
+            SaveSchedule();
+        };
+        Grid.SetColumn(del, 3);
+        grid.Children.Add(del);
+
+        return new Border
+        {
+            Background = (Brush)FindResource("Inset"),
+            CornerRadius = new CornerRadius(11),
+            Padding = new Thickness(10, 8, 10, 8),
+            Margin = new Thickness(0, 0, 0, 8),
+            Child = grid
+        };
+    }
 
     // ------------------------------------------------------------------ Organizador de monitores
 

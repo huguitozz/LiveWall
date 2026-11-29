@@ -112,6 +112,12 @@
                                 <TextBlock Text="Biblioteca" Margin="13,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
+                        <RadioButton GroupName="Nav" Tag="sched" Style="{StaticResource NavButton}" Click="Nav_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoClock}"/></Viewbox>
+                                <TextBlock Text="Programación" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
                         <RadioButton GroupName="Nav" Tag="play" Style="{StaticResource NavButton}" Click="Nav_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPlayCircle}"/></Viewbox>
@@ -396,6 +402,58 @@
                     </StackPanel>
                 </Border>
             </Grid>
+
+            <!-- Programación -->
+            <ScrollViewer x:Name="PageSchedule" Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,10,8">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H1}" Text="Programación"/>
+                        <TextBlock Style="{StaticResource Sub}" Text="Cambia el fondo solo según la hora: por ejemplo uno de día y otro de noche."/>
+                    </StackPanel>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoClock}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Cambiar el fondo según la hora"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Cada franja dura hasta que empieza la siguiente, y la última llega hasta la primera del día siguiente."/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkSchedule" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnScheduleToggle"/>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Franjas horarias"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="Escribe la hora de inicio (24 h, por ejemplo 07:30) y elige el vídeo."/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Día y noche" Style="{StaticResource Btn}" Margin="0,0,8,0" Click="SlotsPreset_Click"/>
+                                <Button Grid.Column="2" Content="+ Añadir franja" Style="{StaticResource Btn}" Click="AddSlot_Click"/>
+                            </Grid>
+                            <StackPanel x:Name="SlotsPanel"/>
+                            <TextBlock x:Name="EmptySlots" Style="{StaticResource Hint}" Margin="2,2,0,0"
+                                       Text="Todavía no hay franjas. Pulsa «Día y noche» para empezar con dos (07:00 y 20:00) o añade las tuyas."/>
+                            <TextBlock x:Name="TxtSchedNote" Style="{StaticResource Hint}" Margin="2,10,0,0" Foreground="{StaticResource AccentSoft}"/>
+                        </StackPanel>
+                    </ContentControl>
+                </StackPanel>
+            </ScrollViewer>
 
             <!-- Reproducción -->
             <ScrollViewer x:Name="PagePlayback" Visibility="Collapsed"

@@ -17,6 +17,13 @@ public class MonitorRect
     public int Height { get; set; }
 }
 
+/// <summary>Una franja del horario: desde <see cref="Start"/> (HH:mm) hasta el inicio de la siguiente franja.</summary>
+public class ScheduleSlot
+{
+    public string Start { get; set; } = "08:00";
+    public string? Video { get; set; }
+}
+
 public class AppSettings
 {
     /// <summary>Versión de los ajustes guardados; permite migrar valores por defecto al actualizar la app.</summary>
@@ -34,6 +41,10 @@ public class AppSettings
     public FitMode Fit { get; set; } = FitMode.Fill;
     public MonitorMode Monitors { get; set; } = MonitorMode.All;
     public Dictionary<string, MonitorRect> MonitorLayout { get; set; } = new();
+
+    // Programación: cambia de fondo según la hora (cada franja dura hasta el inicio de la siguiente, dando la vuelta a medianoche)
+    public bool ScheduleEnabled { get; set; } = false;
+    public List<ScheduleSlot> Schedule { get; set; } = new();
 
     // Rendimiento
     /// <summary>0 = sin límite. Limita los FPS del vídeo (por defecto 30).</summary>
