@@ -53,9 +53,15 @@ public static class SettingsService
             s.ShrinkToScreen = true;
         }
 
+        if (s.SettingsVersion < 3)
+        {
+            // v3: «Pausar al funcionar con batería» desactivado por defecto (una sola vez al actualizar).
+            s.PauseOnBattery = false;
+        }
+
         s.SettingsVersion = AppSettings.CurrentVersion;
         Save(s);
-        Logger.Write($"Ajustes actualizados a la versión {s.SettingsVersion} (límite de 30 FPS y reducción a la pantalla activados).");
+        Logger.Write($"Ajustes actualizados a la versión {s.SettingsVersion}.");
     }
 
     public static void Save(AppSettings settings)

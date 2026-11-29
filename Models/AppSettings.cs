@@ -20,7 +20,7 @@ public class MonitorRect
 public class AppSettings
 {
     /// <summary>Versión de los ajustes guardados; permite migrar valores por defecto al actualizar la app.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
     public int SettingsVersion { get; set; } = 0;
 
     // Biblioteca
