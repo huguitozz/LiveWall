@@ -728,7 +728,7 @@
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Style="{StaticResource RowTitle}" Text="Pausar con el ahorro de batería"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Cuando Windows tiene activado el ahorro de batería. No es lo mismo que estar desenchufado."/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Cuando Windows está en ahorro de batería o en modo «Mejor eficiencia energética». No es lo mismo que estar desenchufado."/>
                             </StackPanel>
                             <CheckBox x:Name="ChkPauseBatterySaver" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
                         </Grid>

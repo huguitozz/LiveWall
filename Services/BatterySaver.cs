@@ -10,6 +10,7 @@ namespace LiveWall.Services;
 internal static class BatterySaver
 {
     private const int BatterySaverMode = 0; // EffectivePowerModeBatterySaver
+    private const int BetterBatteryMode = 1; // EffectivePowerModeBetterBattery («Mejor eficiencia energética»)
 
     private delegate void ModeCallback(int mode, IntPtr context);
 
@@ -143,7 +144,7 @@ internal static class BatterySaver
     private static void OnMode(int mode, IntPtr context)
     {
         Logger.Write("Modo de energía efectivo de Windows: " + mode + ".");
-        bool on = mode == BatterySaverMode;
+        bool on = mode <= BetterBatteryMode; // 0 = ahorro de batería, 1 = «mejor eficiencia energética»
         if (on == _isOn) return;
         _isOn = on;
         Changed?.Invoke();
