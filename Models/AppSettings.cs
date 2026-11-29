@@ -6,6 +6,9 @@ public enum FitMode { Fill, Fit, Stretch, Center }
 public enum MonitorMode { All, Primary, Span }
 public enum PriorityMode { Normal, BelowNormal, Idle }
 
+/// <summary>Slots: franjas con hora exacta. Rotation: cambia de vídeo cada X horas en orden aleatorio.</summary>
+public enum ScheduleMode { Slots, Rotation }
+
 /// <summary>Cómo se ancla la ventana al escritorio. Auto funciona en Windows 10 y 11 (incluida 24H2).</summary>
 public enum EmbedMode { Auto, Classic, Progman }
 
@@ -45,6 +48,12 @@ public class AppSettings
     // Programación: cambia de fondo según la hora (cada franja dura hasta el inicio de la siguiente, dando la vuelta a medianoche)
     public bool ScheduleEnabled { get; set; } = false;
     public List<ScheduleSlot> Schedule { get; set; } = new();
+    public ScheduleMode ScheduleMode { get; set; } = ScheduleMode.Slots;
+    /// <summary>Cada cuántas horas cambia en modo rotación (admite decimales: 0,5 = 30 min).</summary>
+    public double RotationHours { get; set; } = 3;
+    /// <summary>Vídeos que aún no han salido en el ciclo actual (no se repite ninguno hasta que salen todos).</summary>
+    public List<string> RotationQueue { get; set; } = new();
+    public System.DateTime RotationNextChange { get; set; } = System.DateTime.MinValue;
 
     // Rendimiento
     /// <summary>0 = sin límite. Limita los FPS del vídeo (por defecto 30).</summary>

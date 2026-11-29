@@ -409,7 +409,7 @@
                 <StackPanel Margin="0,0,10,8">
                     <StackPanel>
                         <TextBlock Style="{StaticResource H1}" Text="Programación"/>
-                        <TextBlock Style="{StaticResource Sub}" Text="Cambia el fondo solo según la hora: por ejemplo uno de día y otro de noche."/>
+                        <TextBlock Style="{StaticResource Sub}" Text="Cambia el fondo solo: según la hora (día y noche) o rotando entre tus vídeos."/>
                     </StackPanel>
 
                     <ContentControl Style="{StaticResource Card}">
@@ -424,7 +424,7 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoClock}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Cambiar el fondo según la hora"/>
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Cambiar el fondo automáticamente"/>
                                 <TextBlock Style="{StaticResource Hint}" Text="Cada franja dura hasta que empieza la siguiente, y la última llega hasta la primera del día siguiente."/>
                             </StackPanel>
                             <CheckBox x:Name="ChkSchedule" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnScheduleToggle"/>
@@ -432,6 +432,53 @@
                     </ContentControl>
 
                     <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoSliders}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Modo"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Franjas: a horas exactas. Rotación: cada cierto tiempo, en orden aleatorio."/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                                <StackPanel x:Name="SegSchedMode" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="Slots" Content="Franjas horarias" Click="OnScheduleMode"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="Rotation" Content="Rotación aleatoria" Click="OnScheduleMode"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl x:Name="CardRotation" Style="{StaticResource Card}" Visibility="Collapsed">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Cambiar cada"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="Usa todos los vídeos de la biblioteca. No se repite ninguno hasta que han salido todos."/>
+                                </StackPanel>
+                                <TextBox x:Name="TxtRotHours" Grid.Column="1" Style="{StaticResource Input}" Width="72"
+                                         TextAlignment="Center" MaxLength="6" VerticalAlignment="Center"
+                                         LostFocus="RotHours_Commit" KeyDown="RotHours_KeyDown"/>
+                                <TextBlock Grid.Column="2" Style="{StaticResource Hint}" Text="horas" Margin="8,0,14,0" VerticalAlignment="Center"/>
+                                <Button Grid.Column="3" Content="Cambiar ahora" Style="{StaticResource Btn}" Click="RotateNow_Click"/>
+                            </Grid>
+                            <TextBlock x:Name="TxtRotNote" Style="{StaticResource Hint}" Margin="2,10,0,0" Foreground="{StaticResource AccentSoft}"/>
+                        </StackPanel>
+                    </ContentControl>
+
+                    <ContentControl x:Name="CardSlots" Style="{StaticResource Card}">
                         <StackPanel>
                             <Grid Margin="0,0,0,12">
                                 <Grid.ColumnDefinitions>

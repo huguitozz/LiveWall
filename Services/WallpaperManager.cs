@@ -185,6 +185,12 @@ public sealed class WallpaperManager : IDisposable
             return;
         }
 
+        if (_s.ScheduleMode == ScheduleMode.Rotation)
+        {
+            if (DateTime.Now >= _s.RotationNextChange) RotateNow();
+            return;
+        }
+
         var active = ScheduleHelper.GetActive(_s.Schedule, DateTime.Now.TimeOfDay);
         if (active == null) return;
 
@@ -205,6 +211,47 @@ public sealed class WallpaperManager : IDisposable
         Logger.Write($"Programación: franja {slot.Start}, cambiando a {Path.GetFileName(video)}.");
         Apply(video);
         LibraryChanged?.Invoke();   // refresca el vídeo marcado como activo en la biblioteca
+    }
+
+    /// <summary>
+    /// Rotación aleatoria: saca el siguiente vídeo de la «bolsa». Cuando se vacía se rellena con toda la
+    /// biblioteca barajada (el primero nunca es el que ya está puesto), así no se repite ninguno hasta que salen todos.
+    /// </summary>
+    public void RotateNow()
+    {
+        var library = _s.Library.Where(File.Exists).ToList();
+        if (library.Count == 0) return;
+
+        double hours = Math.Clamp(_s.RotationHours, 0.25, 168);
+        _s.RotationNextChange = DateTime.Now.AddHours(hours);
+
+        var queue = _s.RotationQueue
+            .Where(v => library.Contains(v, StringComparer.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        if (queue.Count == 0)
+        {
+            queue = library.OrderBy(_ => Random.Shared.Next()).ToList();
+            if (queue.Count > 1 && string.Equals(queue[0], _s.CurrentVideo, StringComparison.OrdinalIgnoreCase))
+            {
+                int j = Random.Shared.Next(1, queue.Count);
+                (queue[0], queue[j]) = (queue[j], queue[0]);
+            }
+        }
+
+        string video = queue[0];
+        queue.RemoveAt(0);
+        _s.RotationQueue = queue;
+
+        if (HasWallpaper && string.Equals(_s.CurrentVideo, video, StringComparison.OrdinalIgnoreCase))
+        {
+            SettingsService.Save(_s);
+            return;
+        }
+
+        Logger.Write($"Rotación: cambiando a {Path.GetFileName(video)} (quedan {queue.Count} en el ciclo).");
+        Apply(video);   // guarda los ajustes
+        LibraryChanged?.Invoke();
     }
 
     private void OnTimeChanged(object? sender, EventArgs e) =>

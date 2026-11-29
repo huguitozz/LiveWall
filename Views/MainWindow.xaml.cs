@@ -630,6 +630,9 @@ public partial class MainWindow : Window
         TxtIgnored.Text = string.Join(", ", _s.IgnoredProcesses);
 
         ChkSchedule.IsChecked = _s.ScheduleEnabled;
+        SetSeg(SegSchedMode, _s.ScheduleMode.ToString());
+        TxtRotHours.Text = _s.RotationHours.ToString("0.##", CultureInfo.CurrentCulture);
+        UpdateScheduleMode();
 
         ChkStartup.IsChecked = _s.StartWithWindows;
         ChkStartMin.IsChecked = _s.StartMinimized;
@@ -702,6 +705,58 @@ public partial class MainWindow : Window
         SaveSchedule();
     }
 
+    private void OnScheduleMode(object sender, RoutedEventArgs e)
+    {
+        if (!_ready) return;
+        _s.ScheduleMode = ParseEnum(GetSeg(SegSchedMode), _s.ScheduleMode);
+        UpdateScheduleMode();
+        SaveSchedule();
+    }
+
+    private void UpdateScheduleMode()
+    {
+        bool rot = _s.ScheduleMode == ScheduleMode.Rotation;
+        CardRotation.Visibility = rot ? Visibility.Visible : Visibility.Collapsed;
+        CardSlots.Visibility = rot ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void RotHours_Commit(object sender, RoutedEventArgs e)
+    {
+        string text = TxtRotHours.Text.Trim().Replace(',', '.');
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double h) || h < 0.25 || h > 168)
+        {
+            TxtRotHours.Text = _s.RotationHours.ToString("0.##", CultureInfo.CurrentCulture);
+            return;
+        }
+
+        TxtRotHours.Text = h.ToString("0.##", CultureInfo.CurrentCulture);
+        if (Math.Abs(h - _s.RotationHours) < 1e-9) return;
+
+        _s.RotationHours = h;
+        // El próximo cambio se recalcula con el nuevo intervalo.
+        if (_s.RotationNextChange > DateTime.Now) _s.RotationNextChange = DateTime.Now.AddHours(h);
+        SettingsService.Save(_s);
+        UpdateScheduleNote();
+    }
+
+    private void RotHours_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        RotHours_Commit(sender, e);
+        System.Windows.Input.Keyboard.ClearFocus();
+    }
+
+    private void RotateNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_s.Library.Count == 0)
+        {
+            UpdateScheduleNote();
+            return;
+        }
+        _m.RotateNow();
+        UpdateScheduleNote();
+    }
+
     /// <summary>Ordena las franjas por hora, guarda, redibuja y aplica enseguida la que toca ahora.</summary>
     private void SaveSchedule()
     {
@@ -759,9 +814,15 @@ public partial class MainWindow : Window
     {
         if (_s.Library.Count == 0)
         {
-            TxtSchedNote.Text = "Añade primero vídeos a la biblioteca para poder programarlos.";
+            TxtSchedNote.Text = TxtRotNote.Text = "Añade primero vídeos a la biblioteca para poder programarlos.";
             return;
         }
+
+        TxtRotNote.Text = !_s.ScheduleEnabled ? "La programación está desactivada."
+            : _s.RotationNextChange > DateTime.Now
+                ? $"Próximo cambio a las {_s.RotationNextChange:HH:mm}" + (_s.RotationNextChange.Date != DateTime.Today ? $" ({_s.RotationNextChange:dd/MM})" : "")
+                    + $". Faltan {_s.RotationQueue.Count} vídeo(s) para completar el ciclo."
+                : "";
 
         var active = _s.ScheduleEnabled ? ScheduleHelper.GetActive(_s.Schedule, DateTime.Now.TimeOfDay) : null;
         TxtSchedNote.Text = active == null
