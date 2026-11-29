@@ -60,6 +60,7 @@ internal static class BatterySaver
                                      $"red eléctrica={st.ACLineStatus}, batería={st.BatteryLifePercent}%.");
                     }
                     if (st.SystemStatusFlag == 1) return true;
+                    if (WinRtSaverOn()) return true;
                 }
                 else
                 {
@@ -79,6 +80,33 @@ internal static class BatterySaver
                 }
             }
             return _isOn;
+        }
+    }
+
+    private static int _lastWinRt = -1;
+
+    /// <summary>API oficial de Windows 10/11 (EnergySaverStatus); cubre equipos donde el otro indicador no cambia.</summary>
+    private static bool WinRtSaverOn()
+    {
+        try
+        {
+            var st = Windows.System.Power.PowerManager.EnergySaverStatus;
+            int v = (int)st;
+            if (v != _lastWinRt)
+            {
+                _lastWinRt = v;
+                Logger.Write("EnergySaverStatus de Windows: " + st + ".");
+            }
+            return st == Windows.System.Power.EnergySaverStatus.On;
+        }
+        catch (Exception ex)
+        {
+            if (_lastWinRt != -2)
+            {
+                _lastWinRt = -2;
+                Logger.Write("EnergySaverStatus no disponible: " + ex.Message);
+            }
+            return false;
         }
     }
 
@@ -114,6 +142,7 @@ internal static class BatterySaver
 
     private static void OnMode(int mode, IntPtr context)
     {
+        Logger.Write("Modo de energía efectivo de Windows: " + mode + ".");
         bool on = mode == BatterySaverMode;
         if (on == _isOn) return;
         _isOn = on;
