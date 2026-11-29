@@ -506,7 +506,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource RowTitle}" Text="Franjas horarias"/>
-                                    <TextBlock Style="{StaticResource Hint}" Text="Escribe la hora de inicio (24 h, por ejemplo 07:30) y elige el vídeo."/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="Elige la hora de inicio (24 h) con − y + (horas y minutos de 5 en 5) y el vídeo de la franja."/>
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="Día y noche" Style="{StaticResource Btn}" Margin="0,0,8,0" Click="SlotsPreset_Click"/>
                                 <Button Grid.Column="2" Content="+ Añadir franja" Style="{StaticResource Btn}" Click="AddSlot_Click"/>

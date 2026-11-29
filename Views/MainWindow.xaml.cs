@@ -870,33 +870,58 @@ public partial class MainWindow : Window
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        // Hora de inicio
-        var tb = new TextBox
+        // Hora de inicio: se elige con − / + (horas de 1 en 1, minutos de 5 en 5), sin escribir
+        ScheduleHelper.TryParseTime(slot.Start, out var cur);
+        int curH = cur.Hours, curM = cur.Minutes;
+
+        void Move(bool hours, bool up)
         {
-            Text = slot.Start,
-            Width = 82,
-            MaxLength = 5,
-            TextAlignment = TextAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Style = (Style)FindResource("Input")
-        };
-        void Commit()
-        {
-            if (!ScheduleHelper.TryParseTime(tb.Text, out var t)) { tb.Text = slot.Start; return; }
-            string norm = ScheduleHelper.Format(t);
-            if (norm == slot.Start) { tb.Text = norm; return; }
-            if (_s.Schedule.Any(x => !ReferenceEquals(x, slot) && x.Start == norm)) { tb.Text = slot.Start; return; }
-            slot.Start = norm;
-            SaveSchedule();
+            int h = curH, m = curM;
+            for (int i = 0; i < 300; i++)
+            {
+                if (hours) h = (h + (up ? 1 : 23)) % 24;
+                else m = up ? (m / 5 + 1) * 5 % 60 : (m % 5 == 0 ? (m + 55) % 60 : m / 5 * 5);
+
+                string cand = ScheduleHelper.Format(new TimeSpan(h, m, 0));
+                if (cand == slot.Start) return;
+                if (_s.Schedule.Any(x => !ReferenceEquals(x, slot) && x.Start == cand)) continue;   // ya hay otra franja a esa hora
+                slot.Start = cand;
+                SaveSchedule();
+                return;
+            }
         }
-        tb.LostFocus += (_, _) => Commit();
-        tb.KeyDown += (_, ev) =>
+
+        UIElement Part(string text, bool hours)
         {
-            if (ev.Key != System.Windows.Input.Key.Enter) return;
-            Commit();
-            System.Windows.Input.Keyboard.ClearFocus();
-        };
-        grid.Children.Add(tb);
+            var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var minus = new Button { Style = (Style)FindResource("Btn"), Content = "−", Padding = new Thickness(10, 4, 10, 4), ToolTip = hours ? "Una hora menos" : "5 minutos menos" };
+            var plus = new Button { Style = (Style)FindResource("Btn"), Content = "+", Padding = new Thickness(10, 4, 10, 4), ToolTip = hours ? "Una hora más" : "5 minutos más" };
+            minus.Click += (_, _) => Move(hours, false);
+            plus.Click += (_, _) => Move(hours, true);
+            sp.Children.Add(minus);
+            sp.Children.Add(new TextBlock
+            {
+                Text = text,
+                Style = (Style)FindResource("RowTitle"),
+                Width = 34,
+                TextAlignment = TextAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            sp.Children.Add(plus);
+            return sp;
+        }
+
+        var timePicker = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        timePicker.Children.Add(Part(curH.ToString("00"), true));
+        timePicker.Children.Add(new TextBlock
+        {
+            Text = ":",
+            Style = (Style)FindResource("RowTitle"),
+            Margin = new Thickness(4, 0, 4, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        timePicker.Children.Add(Part(curM.ToString("00"), false));
+        grid.Children.Add(timePicker);
 
         // «hasta las HH:mm»
         var lbl = new TextBlock
