@@ -631,7 +631,7 @@ public partial class MainWindow : Window
 
         ChkSchedule.IsChecked = _s.ScheduleEnabled;
         SetSeg(SegSchedMode, _s.ScheduleMode.ToString());
-        TxtRotHours.Text = _s.RotationHours.ToString("0.##", CultureInfo.CurrentCulture);
+        UpdateRotationHoursUi();
         UpdateScheduleMode();
 
         ChkStartup.IsChecked = _s.StartWithWindows;
@@ -720,42 +720,41 @@ public partial class MainWindow : Window
         CardSlots.Visibility = rot ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private static bool TryParseHours(string? text, out double hours)
+    private void SetRotationHours(double h)
     {
-        hours = 0;
-        string t = (text ?? "").Trim().Replace(',', '.');
-        return double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out hours) && hours >= 0.25 && hours <= 168;
-    }
-
-    /// <summary>Se guarda en cuanto lo escrito es un valor válido, sin tocar el texto mientras se teclea.</summary>
-    private void RotHours_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (!_ready || !TryParseHours(TxtRotHours.Text, out double h)) return;
-        if (Math.Abs(h - _s.RotationHours) < 1e-9) return;
-
+        h = Math.Clamp(h, 0.5, 72);
         _s.RotationHours = h;
         // El próximo cambio se recalcula con el nuevo intervalo.
         if (_s.RotationNextChange > DateTime.Now) _s.RotationNextChange = DateTime.Now.AddHours(h);
         Logger.Write($"Rotación: intervalo cambiado a {h} h.");
         _saveTimer.Stop();
         _saveTimer.Start();
+        UpdateRotationHoursUi();
         UpdateScheduleNote();
     }
 
-    /// <summary>Al salir del campo: si el texto no es válido, vuelve al último valor guardado (no al 3 inicial).</summary>
-    private void RotHours_Commit(object sender, RoutedEventArgs e)
+    private void UpdateRotationHoursUi()
     {
-        if (TryParseHours(TxtRotHours.Text, out double h))
-            TxtRotHours.Text = h.ToString("0.##", CultureInfo.CurrentCulture);
-        else
-            TxtRotHours.Text = _s.RotationHours.ToString("0.##", CultureInfo.CurrentCulture);
+        double h = _s.RotationHours;
+        TxtRotHours.Text = h.ToString("0.##", CultureInfo.CurrentCulture);
+        SetSeg(SegRotHours, Math.Abs(h - Math.Round(h)) < 1e-9 ? ((int)Math.Round(h)).ToString() : "");
     }
 
-    private void RotHours_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    /// <summary>− / +: de 30 min a 1 h, y de hora en hora hasta 72 h.</summary>
+    private void RotStep_Click(object sender, RoutedEventArgs e)
     {
-        if (e.Key != System.Windows.Input.Key.Enter) return;
-        RotHours_Commit(sender, e);
-        System.Windows.Input.Keyboard.ClearFocus();
+        if (!_ready) return;
+        double h = _s.RotationHours;
+        bool up = (sender as FrameworkElement)?.Tag as string == "1";
+        h = up ? (h < 1 ? 1 : Math.Floor(h) + 1) : (h <= 1 ? 0.5 : Math.Ceiling(h) - 1);
+        SetRotationHours(h);
+    }
+
+    private void RotPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_ready) return;
+        if (double.TryParse((sender as FrameworkElement)?.Tag as string, NumberStyles.Float, CultureInfo.InvariantCulture, out double h))
+            SetRotationHours(h);
     }
 
     private void RotateNow_Click(object sender, RoutedEventArgs e)

@@ -463,16 +463,34 @@
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource RowTitle}" Text="Cambiar cada"/>
                                     <TextBlock Style="{StaticResource Hint}" Text="Usa todos los vídeos de la biblioteca. No se repite ninguno hasta que han salido todos."/>
                                 </StackPanel>
-                                <TextBox x:Name="TxtRotHours" Grid.Column="1" Style="{StaticResource Input}" Width="84"
-                                         TextAlignment="Center" MaxLength="6" VerticalAlignment="Center"
-                                         TextChanged="RotHours_TextChanged" LostFocus="RotHours_Commit" KeyDown="RotHours_KeyDown"/>
-                                <TextBlock Grid.Column="2" Style="{StaticResource Hint}" Text="horas" Margin="8,0,14,0" VerticalAlignment="Center"/>
-                                <Button Grid.Column="3" Content="Cambiar ahora" Style="{StaticResource Btn}" Click="RotateNow_Click"/>
+                                <Button Grid.Column="1" Content="−" Tag="-1" Style="{StaticResource Btn}" Padding="14,6" FontSize="16" Click="RotStep_Click"/>
+                                <TextBlock x:Name="TxtRotHours" Grid.Column="2" Style="{StaticResource RowTitle}" Width="52"
+                                           TextAlignment="Center" VerticalAlignment="Center"/>
+                                <Button Grid.Column="3" Content="+" Tag="1" Style="{StaticResource Btn}" Padding="14,6" FontSize="16" Click="RotStep_Click"/>
+                                <TextBlock Grid.Column="4" Style="{StaticResource Hint}" Text="horas" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                                    <StackPanel x:Name="SegRotHours" Orientation="Horizontal">
+                                        <RadioButton Style="{StaticResource SegButton}" Tag="1" Content="1 h" Click="RotPreset_Click"/>
+                                        <RadioButton Style="{StaticResource SegButton}" Tag="2" Content="2 h" Click="RotPreset_Click"/>
+                                        <RadioButton Style="{StaticResource SegButton}" Tag="3" Content="3 h" Click="RotPreset_Click"/>
+                                        <RadioButton Style="{StaticResource SegButton}" Tag="6" Content="6 h" Click="RotPreset_Click"/>
+                                        <RadioButton Style="{StaticResource SegButton}" Tag="12" Content="12 h" Click="RotPreset_Click"/>
+                                        <RadioButton Style="{StaticResource SegButton}" Tag="24" Content="24 h" Click="RotPreset_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <Button Grid.Column="1" Content="Cambiar ahora" Style="{StaticResource Btn}" HorizontalAlignment="Right" Click="RotateNow_Click"/>
                             </Grid>
                             <TextBlock x:Name="TxtRotNote" Style="{StaticResource Hint}" Margin="2,10,0,0" Foreground="{StaticResource AccentSoft}"/>
                         </StackPanel>
