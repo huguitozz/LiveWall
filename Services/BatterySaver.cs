@@ -24,7 +24,36 @@ internal static class BatterySaver
     private static IntPtr _handle;
     private static volatile bool _isOn;
 
-    public static bool IsOn => _isOn;
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SystemPowerStatus
+    {
+        public byte ACLineStatus;
+        public byte BatteryFlag;
+        public byte BatteryLifePercent;
+        public byte SystemStatusFlag; // 1 = ahorro de batería activado
+        public int BatteryLifeTime;
+        public int BatteryFullLifeTime;
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern bool GetSystemPowerStatus(out SystemPowerStatus status);
+
+    /// <summary>
+    /// Se consulta el estado real de Windows en cada llamada (el aviso de cambio de modo no siempre llega,
+    /// p. ej. en Windows 11 con «Ahorro de energía»); el aviso solo sirve para reaccionar antes.
+    /// </summary>
+    public static bool IsOn
+    {
+        get
+        {
+            try
+            {
+                if (GetSystemPowerStatus(out var st) && st.SystemStatusFlag == 1) return true;
+            }
+            catch { }
+            return _isOn;
+        }
+    }
 
     public static event Action? Changed;
 
