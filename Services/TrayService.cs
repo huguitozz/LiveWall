@@ -1,0 +1,84 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using Forms = System.Windows.Forms;
+
+namespace LiveWall.Services;
+
+/// <summary>Icono en la bandeja del sistema con menú contextual.</summary>
+public sealed class TrayService : IDisposable
+{
+    private readonly Forms.NotifyIcon _icon;
+    private readonly Forms.ToolStripMenuItem _pauseItem;
+    private readonly Func<bool> _isPaused;
+
+    public TrayService(Icon icon, Action open, Action togglePause, Func<bool> isPaused, Action stop, Action exit)
+    {
+        _isPaused = isPaused;
+
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add("Abrir LiveWall", null, (_, _) => open());
+        menu.Items.Add(new Forms.ToolStripSeparator());
+
+        _pauseItem = new Forms.ToolStripMenuItem("Pausar");
+        _pauseItem.Click += (_, _) => togglePause();
+        menu.Items.Add(_pauseItem);
+
+        menu.Items.Add("Detener fondo animado", null, (_, _) => stop());
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add("Salir", null, (_, _) => exit());
+        menu.Opening += (_, _) => _pauseItem.Text = _isPaused() ? "Reanudar" : "Pausar";
+
+        _icon = new Forms.NotifyIcon
+        {
+            Icon = icon,
+            Text = "LiveWall",
+            ContextMenuStrip = menu,
+            Visible = true
+        };
+        _icon.DoubleClick += (_, _) => open();
+    }
+
+    public void SetTooltip(string text)
+    {
+        // NotifyIcon.Text admite como máximo 63 caracteres.
+        _icon.Text = text.Length > 63 ? text.Substring(0, 63) : text;
+    }
+
+    public void Balloon(string title, string message)
+    {
+        _icon.ShowBalloonTip(4000, title, message, Forms.ToolTipIcon.Warning);
+    }
+
+    public void Dispose()
+    {
+        _icon.Visible = false;
+        _icon.Dispose();
+    }
+
+    /// <summary>Dibuja el icono de la app en tiempo de ejecución (no hace falta ningún .ico).</summary>
+    public static Icon CreateIcon()
+    {
+        using var bmp = new Bitmap(32, 32);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using var bg = new LinearGradientBrush(new Rectangle(0, 0, 32, 32),
+                Color.FromArgb(108, 140, 255), Color.FromArgb(166, 98, 255), 45f);
+            g.FillEllipse(bg, 1, 1, 30, 30);
+            using var white = new SolidBrush(Color.White);
+            g.FillPolygon(white, new[] { new Point(12, 9), new Point(12, 23), new Point(24, 16) });
+        }
+
+        IntPtr handle = bmp.GetHicon();
+        try
+        {
+            using var temp = Icon.FromHandle(handle);
+            return (Icon)temp.Clone();
+        }
+        finally
+        {
+            NativeMethods.DestroyIcon(handle);
+        }
+    }
+}

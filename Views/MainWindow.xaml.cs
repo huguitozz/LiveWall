@@ -1,0 +1,836 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Collections.ObjectModel;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using LiveWall.Models;
+using LiveWall.Services;
+using Microsoft.Win32;
+
+namespace LiveWall.Views;
+
+public class VideoEntry : INotifyPropertyChanged
+{
+    private bool _isActive;
+    private ImageSource? _thumb;
+
+    public VideoEntry(string path)
+    {
+        FullPath = path;
+        Fallback = MakeFallback(Name);
+        _thumb = ThumbnailService.TryLoad(path);
+        if (_thumb == null) _ = LoadThumbAsync();
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string FullPath { get; }
+    public string Name => Path.GetFileName(FullPath);
+    public string Folder => Path.GetDirectoryName(FullPath) ?? "";
+    public Brush Fallback { get; }
+
+    public bool IsActive
+    {
+        get => _isActive;
+        set
+        {
+            if (_isActive == value) return;
+            _isActive = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsActive)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActiveVisibility)));
+        }
+    }
+
+    public Visibility ActiveVisibility => IsActive ? Visibility.Visible : Visibility.Collapsed;
+
+    public ImageSource? Thumb
+    {
+        get => _thumb;
+        private set
+        {
+            _thumb = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumb)));
+        }
+    }
+
+    private async Task LoadThumbAsync()
+    {
+        var bmp = await ThumbnailService.GenerateAsync(FullPath);
+        if (bmp != null) Thumb = bmp;
+    }
+
+    /// <summary>Degradado propio de cada vídeo (según su nombre) mientras no hay miniatura.</summary>
+    private static Brush MakeFallback(string name)
+    {
+        uint h = 2166136261;
+        foreach (char c in name) h = (h ^ c) * 16777619;
+        double hue = h % 360;
+
+        var brush = new LinearGradientBrush(HsvColor(hue, 0.55, 0.46), HsvColor(hue + 45, 0.6, 0.2), 45);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Color HsvColor(double hue, double s, double v)
+    {
+        hue = ((hue % 360) + 360) % 360;
+        double c = v * s;
+        double x = c * (1 - Math.Abs(hue / 60 % 2 - 1));
+        double m = v - c;
+        (double r, double g, double b) = hue switch
+        {
+            < 60 => (c, x, 0.0),
+            < 120 => (x, c, 0.0),
+            < 180 => (0.0, c, x),
+            < 240 => (0.0, x, c),
+            < 300 => (x, 0.0, c),
+            _ => (c, 0.0, x)
+        };
+        return Color.FromRgb((byte)((r + m) * 255), (byte)((g + m) * 255), (byte)((b + m) * 255));
+    }
+}
+
+public partial class MainWindow : Window
+{
+    private static readonly string[] VideoExtensions = { ".mp4", ".m4v", ".mov", ".wmv", ".avi", ".mkv", ".webm" };
+
+    private readonly AppSettings _s;
+    private readonly WallpaperManager _m;
+    private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
+    private readonly ObservableCollection<VideoEntry> _items = new();
+    private FrameworkElement[] _pages = Array.Empty<FrameworkElement>();
+    private int _navIndex;
+    private int _pageToken;
+    private bool _dropVisible;
+    private readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(160) };
+    private Panel? _previewHost;
+    private FrameworkElement? _previewLayer;
+    private MediaElement? _previewMedia;
+    private string? _previewPath;
+    private bool _ready;
+
+    private const double NavStep = 46;   // alto del botón (42) + margen (4)
+
+    public MainWindow(AppSettings settings, WallpaperManager manager)
+    {
+        InitializeComponent();
+        _s = settings;
+        _m = manager;
+
+        if (App.AppIcon != null) Icon = App.AppIcon;
+
+        _saveTimer.Tick += (_, _) =>
+        {
+            _saveTimer.Stop();
+            SettingsService.Save(_s);
+        };
+
+        _previewTimer.Tick += (_, _) =>
+        {
+            _previewTimer.Stop();
+            StartPreview();
+        };
+
+        _pages = new FrameworkElement[] { PageLibrary, PagePlayback, PagePerf, PagePause, PageGeneral };
+        LibraryList.ItemsSource = _items;
+
+        LoadControls();
+        RefreshLibrary();
+        UpdateLibraryButtons();
+
+        _m.StatusChanged += OnStatusChanged;
+        _m.ErrorOccurred += OnError;
+        _m.LibraryChanged += OnLibraryChanged;
+        OnStatusChanged(_m.Status);
+
+        _ready = true;
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        SettingsService.Save(_s);
+
+        // Con "cerrar a la bandeja" la ventana se cierra de verdad (libera su memoria) y se recrea al abrirla.
+        // Sin esa opción, cerrar la ventana cierra la aplicación entera.
+        if (!App.IsExiting && !_s.CloseToTray)
+        {
+            e.Cancel = true;
+            Dispatcher.BeginInvoke(new Action(() => App.Instance.ExitApp()));
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _saveTimer.Stop();
+        EndPreview();
+        _m.StatusChanged -= OnStatusChanged;
+        _m.ErrorOccurred -= OnError;
+        _m.LibraryChanged -= OnLibraryChanged;
+        base.OnClosed(e);
+
+        if (!App.IsExiting)
+            Dispatcher.BeginInvoke(new Action(MemoryService.Trim), DispatcherPriority.ApplicationIdle);
+    }
+
+    // ------------------------------------------------------------------ Ventana y navegación
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        RootGrid.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)));
+        ShowPage(PageLibrary);
+    }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void Nav_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_ready || sender is not RadioButton rb) return;
+
+        int index = (rb.Tag as string) switch
+        {
+            "lib" => 0,
+            "play" => 1,
+            "perf" => 2,
+            "pause" => 3,
+            "general" => 4,
+            _ => 0
+        };
+        if (index == _navIndex) return;
+        _navIndex = index;
+
+        // El resaltado se desliza hasta el botón elegido, con un pequeño rebote.
+        NavIndicatorMove.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(index * NavStep, TimeSpan.FromMilliseconds(420))
+            {
+                EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 }
+            });
+
+        ShowPage(_pages[index]);
+    }
+
+    /// <summary>Muestra una página y hace entrar sus bloques uno tras otro (fundido + subida suave).</summary>
+    private void ShowPage(FrameworkElement target)
+    {
+        int token = ++_pageToken;
+        EndPreview();
+
+        foreach (var p in _pages)
+            if (!ReferenceEquals(p, target)) p.Visibility = Visibility.Collapsed;
+        target.Visibility = Visibility.Visible;
+
+        if (target is ScrollViewer sv) sv.ScrollToTop();
+
+        var panel = (target as ScrollViewer)?.Content as Panel ?? target as Panel;
+        if (panel == null) return;
+
+        int i = 0;
+        foreach (UIElement child in panel.Children)
+        {
+            if (child.Visibility != Visibility.Visible || ReferenceEquals(child, ErrorBanner)) continue;
+            AnimateIn(child, i++, token);
+        }
+    }
+
+    private void AnimateIn(UIElement el, int index, int token)
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var begin = TimeSpan.FromMilliseconds(45 * Math.Min(index, 9));
+        var move = new TranslateTransform(0, 16);
+
+        el.RenderTransform = move;
+        el.Opacity = 0;
+
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(320)) { BeginTime = begin, EasingFunction = ease };
+        var rise = new DoubleAnimation(16, 0, TimeSpan.FromMilliseconds(460)) { BeginTime = begin, EasingFunction = ease };
+
+        rise.Completed += (_, _) =>
+        {
+            if (token != _pageToken) return;
+            el.BeginAnimation(OpacityProperty, null);
+            el.Opacity = 1;
+            el.ClearValue(UIElement.RenderTransformProperty);
+        };
+
+        el.BeginAnimation(OpacityProperty, fade);
+        move.BeginAnimation(TranslateTransform.YProperty, rise);
+    }
+
+    // ------------------------------------------------------------------ Biblioteca
+
+    private void AddVideos_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Elige uno o varios vídeos",
+            Multiselect = true,
+            Filter = "Vídeos|*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm|Todos los archivos|*.*"
+        };
+        if (dialog.ShowDialog(this) == true)
+            AddFiles(dialog.FileNames);
+    }
+
+    private void Window_Drop(object sender, DragEventArgs e)
+    {
+        ShowDropOverlay(false);
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files)
+            AddFiles(files);
+    }
+
+    private void Window_DragEnter(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+        e.Effects = DragDropEffects.Copy;
+        e.Handled = true;
+        ShowDropOverlay(true);
+    }
+
+    private void Window_DragLeave(object sender, DragEventArgs e)
+    {
+        // Al pasar de un control a otro WPF dispara DragLeave; solo se oculta si el cursor sale de la ventana.
+        var p = e.GetPosition(this);
+        if (p.X > 1 && p.Y > 1 && p.X < ActualWidth - 1 && p.Y < ActualHeight - 1) return;
+        ShowDropOverlay(false);
+    }
+
+    private void ShowDropOverlay(bool show)
+    {
+        if (show == _dropVisible) return;
+        _dropVisible = show;
+
+        if (show)
+        {
+            DropOverlay.Visibility = Visibility.Visible;
+            DropOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(160)));
+        }
+        else
+        {
+            var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(180));
+            fade.Completed += (_, _) =>
+            {
+                if (!_dropVisible) DropOverlay.Visibility = Visibility.Collapsed;
+            };
+            DropOverlay.BeginAnimation(OpacityProperty, fade);
+        }
+    }
+
+    private void AddFiles(IEnumerable<string> files)
+    {
+        bool added = false;
+        foreach (var file in files)
+        {
+            if (!VideoExtensions.Contains(Path.GetExtension(file).ToLowerInvariant())) continue;
+            if (_s.Library.Any(x => string.Equals(x, file, StringComparison.OrdinalIgnoreCase))) continue;
+            _s.Library.Add(file);
+            added = true;
+        }
+
+        if (!added) return;
+
+        SettingsService.Save(_s);
+        HideError();
+
+        // Si todavía no hay fondo, el primer vídeo añadido se aplica directamente.
+        if (string.IsNullOrEmpty(_s.CurrentVideo))
+            _m.Apply(_s.Library.First());
+
+        RefreshLibrary();
+    }
+
+    /// <summary>Sincroniza la lista visible con la biblioteca sin recrearla (así solo animan las miniaturas nuevas).</summary>
+    private void RefreshLibrary()
+    {
+        var paths = _s.Library.ToList();
+
+        for (int i = 0; i < paths.Count; i++)
+        {
+            int found = -1;
+            for (int j = i; j < _items.Count; j++)
+            {
+                if (string.Equals(_items[j].FullPath, paths[i], StringComparison.OrdinalIgnoreCase))
+                {
+                    found = j;
+                    break;
+                }
+            }
+
+            if (found < 0) _items.Insert(i, new VideoEntry(paths[i]));
+            else if (found != i) _items.Move(found, i);
+        }
+
+        while (_items.Count > paths.Count)
+            _items.RemoveAt(_items.Count - 1);
+
+        foreach (var item in _items)
+            item.IsActive = string.Equals(item.FullPath, _s.CurrentVideo, StringComparison.OrdinalIgnoreCase);
+
+        EmptyState.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateLibraryButtons();
+    }
+
+    private void UpdateLibraryButtons()
+    {
+        bool selected = LibraryList.SelectedItem != null;
+        BtnUse.IsEnabled = selected;
+        BtnRemove.IsEnabled = selected;
+        BtnStop.IsEnabled = _m.HasWallpaper;
+    }
+
+    private void LibraryList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateLibraryButtons();
+
+    private void LibraryList_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (LibraryList.SelectedItem != null) SetWallpaper_Click(sender, e);
+    }
+
+    // ------------------------------------------------------------------ Previsualización al pasar el ratón
+
+    private void Tile_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (sender is not Border card || card.DataContext is not VideoEntry entry) return;
+        if (card.Child is not StackPanel stack || stack.Children.Count == 0 || stack.Children[0] is not Panel host) return;
+
+        EndPreview();
+        _previewHost = host;
+        _previewPath = entry.FullPath;
+        _previewTimer.Start();   // pequeña espera para no lanzar vídeos al cruzar la lista con el ratón
+    }
+
+    private void Tile_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e) => EndPreview();
+
+    private async void StartPreview()
+    {
+        if (_previewHost == null || _previewPath == null || !File.Exists(_previewPath)) return;
+
+        // Elige la copia ligera (o ninguna si el original es pesado) sin bloquear la interfaz.
+        var requested = _previewPath;
+        string? source = await System.Threading.Tasks.Task.Run(() => _m.GetPreviewSource(requested));
+        if (source == null || _previewHost == null || _previewPath != requested) return;
+
+        try
+        {
+            var media = new MediaElement
+            {
+                LoadedBehavior = MediaState.Manual,
+                UnloadedBehavior = MediaState.Manual,
+                IsMuted = true,
+                Stretch = Stretch.UniformToFill,
+                IsHitTestVisible = false
+            };
+
+            // Capa recortada con las esquinas superiores redondeadas de la miniatura (224 x 127).
+            var layer = new Border
+            {
+                Opacity = 0,
+                IsHitTestVisible = false,
+                Clip = Geometry.Parse("M0,12 A12,12 0 0 1 12,0 H212 A12,12 0 0 1 224,12 V127 H0 Z"),
+                Child = media
+            };
+
+            media.MediaOpened += (_, _) =>
+            {
+                if (!ReferenceEquals(media, _previewMedia)) return;
+                layer.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(220)));
+            };
+            media.MediaEnded += (_, _) =>
+            {
+                if (!ReferenceEquals(media, _previewMedia)) return;
+                media.Position = TimeSpan.Zero;
+                media.Play();
+            };
+            media.MediaFailed += (_, _) =>
+            {
+                // Formato que el reproductor de Windows no abre: se queda la miniatura fija.
+                if (ReferenceEquals(media, _previewMedia)) EndPreview();
+            };
+
+            _previewMedia = media;
+            _previewLayer = layer;
+
+            // Debajo de la etiqueta «EN USO» y del botón ▶ (que son los últimos hijos).
+            int index = Math.Min(2, _previewHost.Children.Count);
+            _previewHost.Children.Insert(index, layer);
+
+            media.Source = new Uri(source);
+            media.Play();
+        }
+        catch (Exception ex)
+        {
+            Logger.Write("Previsualización: " + ex.Message);
+            EndPreview();
+        }
+    }
+
+    private void EndPreview()
+    {
+        _previewTimer.Stop();
+
+        var media = _previewMedia;
+        var layer = _previewLayer;
+        var host = _previewHost;
+        _previewMedia = null;
+        _previewLayer = null;
+        _previewHost = null;
+        _previewPath = null;
+
+        if (media != null)
+        {
+            try { media.Stop(); media.Close(); media.Source = null; } catch { }
+        }
+        if (layer != null && host != null)
+            host.Children.Remove(layer);
+    }
+
+    private void TilePlay_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if ((sender as FrameworkElement)?.DataContext is not VideoEntry entry) return;
+        HideError();
+        _m.Apply(entry.FullPath);
+        RefreshLibrary();
+    }
+
+    private void SetWallpaper_Click(object sender, RoutedEventArgs e)
+    {
+        if (LibraryList.SelectedItem is not VideoEntry entry) return;
+        HideError();
+        _m.Apply(entry.FullPath);
+        RefreshLibrary();
+    }
+
+    private void Remove_Click(object sender, RoutedEventArgs e)
+    {
+        if (LibraryList.SelectedItem is not VideoEntry entry) return;
+
+        _s.Library.RemoveAll(x => string.Equals(x, entry.FullPath, StringComparison.OrdinalIgnoreCase));
+        if (string.Equals(_s.CurrentVideo, entry.FullPath, StringComparison.OrdinalIgnoreCase))
+            _m.Apply(null);
+        else
+            SettingsService.Save(_s);
+
+        RefreshLibrary();
+    }
+
+    private void Stop_Click(object sender, RoutedEventArgs e)
+    {
+        _m.Apply(null);
+        RefreshLibrary();
+    }
+
+    // ------------------------------------------------------------------ Estado
+
+    private void Pause_Click(object sender, RoutedEventArgs e)
+    {
+        _m.ManualPause = !_m.ManualPause;
+        OnStatusChanged(_m.Status);
+    }
+
+    private void OnStatusChanged(string status)
+    {
+        TxtStatus.Text = status;
+        TxtPause.Text = _m.ManualPause ? "Reanudar" : "Pausar";
+        PauseIcon.Data = (Geometry)FindResource(_m.ManualPause ? "IcoPlay" : "IcoPause");
+        BtnPause.IsEnabled = _m.HasWallpaper;
+        BtnStop.IsEnabled = _m.HasWallpaper;
+
+        // Punto de estado: verde (con onda) reproduciendo, ámbar en pausa, rojo con error, gris sin fondo.
+        Color color;
+        bool live = false;
+        if (!_m.HasWallpaper) color = Color.FromRgb(0x5B, 0x60, 0x75);
+        else if (status.StartsWith("Error", StringComparison.OrdinalIgnoreCase)) color = Color.FromRgb(0xFF, 0x6B, 0x6B);
+        else if (_m.ManualPause || status.StartsWith("Pausado", StringComparison.OrdinalIgnoreCase)) color = Color.FromRgb(0xF5, 0xB5, 0x44);
+        else { color = Color.FromRgb(0x4A, 0xDE, 0x80); live = true; }
+
+        DotBrush.BeginAnimation(SolidColorBrush.ColorProperty,
+            new ColorAnimation(color, TimeSpan.FromMilliseconds(300)));
+        DotRing.Visibility = live ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnError(string message)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(() => OnError(message)));
+            return;
+        }
+
+        TxtError.Text = message;
+        ErrorBanner.Visibility = Visibility.Visible;
+        ErrorBanner.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)));
+        ErrorMove.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(360))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+    }
+
+    private void OnLibraryChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(RefreshLibrary));
+            return;
+        }
+        RefreshLibrary();
+    }
+
+    private void HideError() => ErrorBanner.Visibility = Visibility.Collapsed;
+
+    // ------------------------------------------------------------------ Ajustes
+
+    private static string GetSeg(Panel panel) =>
+        panel.Children.OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true)?.Tag as string ?? "";
+
+    private static void SetSeg(Panel panel, string tag)
+    {
+        foreach (var r in panel.Children.OfType<RadioButton>())
+            r.IsChecked = (r.Tag as string) == tag;
+    }
+
+    private static T ParseEnum<T>(string value, T fallback) where T : struct, Enum =>
+        Enum.TryParse(value, out T result) ? result : fallback;
+
+    private static int ParseInt(string value, int fallback) =>
+        int.TryParse(value, out int result) ? result : fallback;
+
+    private void LoadControls()
+    {
+        ChkMuted.IsChecked = _s.Muted;
+        SldVolume.Value = _s.Volume;
+        SldSpeed.Value = _s.Speed;
+        SetSeg(SegFit, _s.Fit.ToString());
+        SetSeg(SegMonitors, _s.Monitors.ToString());
+
+        SetSeg(SegFps, _s.FpsLimit.ToString());
+        ChkShrink.IsChecked = _s.ShrinkToScreen;
+        SetSeg(SegPriority, _s.Priority.ToString());
+        SetSeg(SegInterval, _s.CheckIntervalMs.ToString());
+
+        ChkPauseMax.IsChecked = _s.PauseOnMaximized;
+        ChkPauseFull.IsChecked = _s.PauseOnFullscreen;
+        ChkPauseBattery.IsChecked = _s.PauseOnBattery;
+        ChkPauseLock.IsChecked = _s.PauseOnLock;
+        TxtIgnored.Text = string.Join(", ", _s.IgnoredProcesses);
+
+        ChkStartup.IsChecked = _s.StartWithWindows;
+        ChkStartMin.IsChecked = _s.StartMinimized;
+        ChkCloseTray.IsChecked = _s.CloseToTray;
+
+        UpdateLabels();
+        RenderMonitorCanvas();
+    }
+
+    private void ReadControls()
+    {
+        _s.Muted = ChkMuted.IsChecked == true;
+        _s.Volume = Math.Round(SldVolume.Value, 2);
+        _s.Speed = Math.Round(SldSpeed.Value, 2);
+        _s.Fit = ParseEnum(GetSeg(SegFit), _s.Fit);
+        _s.Monitors = ParseEnum(GetSeg(SegMonitors), _s.Monitors);
+
+        _s.FpsLimit = ParseInt(GetSeg(SegFps), _s.FpsLimit);
+        _s.ShrinkToScreen = ChkShrink.IsChecked == true;
+        _s.Priority = ParseEnum(GetSeg(SegPriority), _s.Priority);
+        _s.CheckIntervalMs = ParseInt(GetSeg(SegInterval), _s.CheckIntervalMs);
+
+        _s.PauseOnMaximized = ChkPauseMax.IsChecked == true;
+        _s.PauseOnFullscreen = ChkPauseFull.IsChecked == true;
+        _s.PauseOnBattery = ChkPauseBattery.IsChecked == true;
+        _s.PauseOnLock = ChkPauseLock.IsChecked == true;
+        _s.IgnoredProcesses = TxtIgnored.Text
+            .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList();
+
+        _s.StartWithWindows = ChkStartup.IsChecked == true;
+        _s.StartMinimized = ChkStartMin.IsChecked == true;
+        _s.CloseToTray = ChkCloseTray.IsChecked == true;
+    }
+
+    private void UpdateLabels()
+    {
+        TxtVolume.Text = $"{(int)Math.Round(SldVolume.Value * 100)} %";
+        TxtSpeed.Text = SldSpeed.Value.ToString("0.00", CultureInfo.CurrentCulture) + "×";
+        SldVolume.IsEnabled = ChkMuted.IsChecked != true;
+    }
+
+    private void OnChanged(object sender, RoutedEventArgs e)
+    {
+        if (!_ready) return;
+
+        bool startupBefore = _s.StartWithWindows;
+
+        ReadControls();
+        UpdateLabels();
+
+        if (_s.StartWithWindows != startupBefore)
+            StartupService.Set(_s.StartWithWindows);
+
+        _saveTimer.Stop();
+        _saveTimer.Start();
+        _m.ApplySettings();
+        RenderMonitorCanvas();
+    }
+
+    private void OnSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e) => OnChanged(sender, e);
+
+    // ------------------------------------------------------------------ Organizador de monitores
+
+    private void ResetMonitorLayout_Click(object sender, RoutedEventArgs e)
+    {
+        _s.MonitorLayout.Clear();
+        SettingsService.Save(_s);
+        RenderMonitorCanvas();
+        if (_s.Monitors == MonitorMode.Span) _m.Rebuild();
+    }
+
+    private void RenderMonitorCanvas()
+    {
+        CardMonitorLayout.Visibility = _s.Monitors == MonitorMode.Span ? Visibility.Visible : Visibility.Collapsed;
+        if (_s.Monitors != MonitorMode.Span) return;
+
+        MonitorCanvas.Children.Clear();
+        var screens = System.Windows.Forms.Screen.AllScreens;
+        if (screens.Length == 0) return;
+
+        var rects = new Dictionary<string, MonitorRect>(screens.Length);
+        foreach (var s in screens)
+        {
+            if (_s.MonitorLayout.TryGetValue(s.DeviceName, out var r) && r.Width > 0 && r.Height > 0)
+                rects[s.DeviceName] = r;
+            else
+                rects[s.DeviceName] = new MonitorRect { X = s.Bounds.X, Y = s.Bounds.Y, Width = s.Bounds.Width, Height = s.Bounds.Height };
+        }
+
+        int minX = rects.Values.Min(r => r.X);
+        int minY = rects.Values.Min(r => r.Y);
+        int maxX = rects.Values.Max(r => r.X + r.Width);
+        int maxY = rects.Values.Max(r => r.Y + r.Height);
+
+        double canvasW = MonitorCanvas.ActualWidth > 40 ? MonitorCanvas.ActualWidth : 560;
+        double canvasH = MonitorCanvas.Height > 0 ? MonitorCanvas.Height : 150;
+        double pad = 14;
+        double scale = Math.Min((canvasW - pad * 2) / Math.Max(1, maxX - minX),
+                                (canvasH - pad * 2) / Math.Max(1, maxY - minY));
+        double offsetX = (canvasW - (maxX - minX) * scale) / 2;
+        double offsetY = (canvasH - (maxY - minY) * scale) / 2;
+
+        for (int i = 0; i < screens.Length; i++)
+        {
+            var scr = screens[i];
+            var r = rects[scr.DeviceName];
+            double w = Math.Max(44, r.Width * scale);
+            double h = Math.Max(32, r.Height * scale);
+            double left = offsetX + (r.X - minX) * scale;
+            double top = offsetY + (r.Y - minY) * scale;
+
+            var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+            label.Children.Add(new TextBlock
+            {
+                Text = $"{i + 1}",
+                FontSize = 15,
+                FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Foreground = System.Windows.Media.Brushes.White
+            });
+            label.Children.Add(new TextBlock
+            {
+                Text = $"{r.Width}×{r.Height}",
+                FontSize = 10,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(160, 168, 190))
+            });
+
+            var box = new Border
+            {
+                Width = w,
+                Height = h,
+                CornerRadius = new CornerRadius(6),
+                BorderThickness = new Thickness(1.5),
+                BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(133, 118, 255)),
+                Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(27, 32, 54)),
+                Cursor = System.Windows.Input.Cursors.SizeAll,
+                Child = label
+            };
+
+            Canvas.SetLeft(box, left);
+            Canvas.SetTop(box, top);
+
+            bool dragging = false;
+            Point dragStart = default;
+            double startLeft = 0, startTop = 0;
+
+            box.MouseLeftButtonDown += (_, ev) =>
+            {
+                dragging = true;
+                dragStart = ev.GetPosition(MonitorCanvas);
+                startLeft = Canvas.GetLeft(box);
+                startTop = Canvas.GetTop(box);
+                box.CaptureMouse();
+                ev.Handled = true;
+            };
+
+            box.MouseMove += (_, ev) =>
+            {
+                if (!dragging) return;
+                var pos = ev.GetPosition(MonitorCanvas);
+                double nl = Math.Clamp(startLeft + (pos.X - dragStart.X), 0, Math.Max(0, canvasW - w));
+                double nt = Math.Clamp(startTop + (pos.Y - dragStart.Y), 0, Math.Max(0, canvasH - h));
+                Canvas.SetLeft(box, nl);
+                Canvas.SetTop(box, nt);
+            };
+
+            box.MouseLeftButtonUp += (_, ev) =>
+            {
+                if (!dragging) return;
+                dragging = false;
+                box.ReleaseMouseCapture();
+
+                double finalLeft = Canvas.GetLeft(box);
+                double finalTop = Canvas.GetTop(box);
+                _s.MonitorLayout[scr.DeviceName] = new MonitorRect
+                {
+                    X = minX + (int)Math.Round((finalLeft - offsetX) / scale),
+                    Y = minY + (int)Math.Round((finalTop - offsetY) / scale),
+                    Width = r.Width,
+                    Height = r.Height
+                };
+                SettingsService.Save(_s);
+                _m.Rebuild();
+                RenderMonitorCanvas();
+            };
+
+            MonitorCanvas.Children.Add(box);
+        }
+    }
+
+    // ------------------------------------------------------------------ General
+
+    private void Exit_Click(object sender, RoutedEventArgs e) => App.Instance.ExitApp();
+
+    private void OpenData_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(SettingsService.Dir);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{SettingsService.Dir}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            OnError("No se pudo abrir la carpeta: " + ex.Message);
+        }
+    }
+}

@@ -1,0 +1,870 @@
+<Window x:Class="LiveWall.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="LiveWall" Width="1080" Height="720"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Fg}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        AllowDrop="True" Drop="Window_Drop" DragEnter="Window_DragEnter" DragLeave="Window_DragLeave"
+        Loaded="Window_Loaded" UseLayoutRounding="True" SnapsToDevicePixels="True">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="44" ResizeBorderThickness="0" GlassFrameThickness="0"
+                            CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Grid x:Name="RootGrid">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="248"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ============ Fondo con luces suaves (movimiento lento, pocos fotogramas) ============ -->
+        <Canvas Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True">
+            <Canvas.Triggers>
+                <EventTrigger RoutedEvent="Canvas.Loaded">
+                    <BeginStoryboard>
+                        <Storyboard Timeline.DesiredFrameRate="20" RepeatBehavior="Forever" AutoReverse="True">
+                            <DoubleAnimation Storyboard.TargetName="BlobAMove" Storyboard.TargetProperty="X" From="0" To="-70" Duration="0:0:11"/>
+                            <DoubleAnimation Storyboard.TargetName="BlobAMove" Storyboard.TargetProperty="Y" From="0" To="60" Duration="0:0:13"/>
+                            <DoubleAnimation Storyboard.TargetName="BlobBMove" Storyboard.TargetProperty="X" From="0" To="90" Duration="0:0:14"/>
+                            <DoubleAnimation Storyboard.TargetName="BlobBMove" Storyboard.TargetProperty="Y" From="0" To="-50" Duration="0:0:12"/>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Canvas.Triggers>
+            <Ellipse Width="640" Height="640" Canvas.Left="300" Canvas.Top="-330">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#307B6CFF" Offset="0"/>
+                        <GradientStop Color="#007B6CFF" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="BlobAMove"/>
+                </Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse Width="560" Height="560" Canvas.Left="-200" Canvas.Top="420">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#22FF6BC6" Offset="0"/>
+                        <GradientStop Color="#00FF6BC6" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="BlobBMove"/>
+                </Ellipse.RenderTransform>
+            </Ellipse>
+        </Canvas>
+
+        <!-- ============ Barra lateral ============ -->
+        <Border x:Name="Sidebar" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}"
+                BorderThickness="0,0,1,0" Padding="16,0,16,20">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Marca -->
+                <StackPanel Orientation="Horizontal" Margin="6,34,0,32">
+                    <Border Width="42" Height="42" CornerRadius="13" Background="{StaticResource AccentGrad}">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#7B6CFF" BlurRadius="20" ShadowDepth="0" Opacity="0.55"/>
+                        </Border.Effect>
+                        <Viewbox Width="22" Height="22">
+                            <Path Data="{StaticResource IcoPlay}" Width="24" Height="24" Stretch="None"
+                                  Fill="White" Stroke="White" StrokeThickness="2" StrokeLineJoin="Round"/>
+                        </Viewbox>
+                    </Border>
+                    <StackPanel Margin="13,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="LiveWall" FontFamily="Segoe UI Variable Display, Segoe UI"
+                                   FontSize="20" FontWeight="Bold"/>
+                        <TextBlock Text="Fondos animados" Foreground="{StaticResource FgDim}" FontSize="11.5"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Navegación con indicador deslizante -->
+                <Grid Grid.Row="1" VerticalAlignment="Top">
+                    <Grid Height="42" VerticalAlignment="Top" IsHitTestVisible="False">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="NavIndicatorMove" Y="0"/>
+                        </Grid.RenderTransform>
+                        <Border CornerRadius="11" BorderThickness="1" BorderBrush="#2E8576FF">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#308576FF" Offset="0"/>
+                                    <GradientStop Color="#128576FF" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Border Width="3" Height="18" CornerRadius="2" HorizontalAlignment="Left"
+                                Margin="-1,0,0,0" Background="{StaticResource AccentGrad}"/>
+                    </Grid>
+
+                    <StackPanel>
+                        <RadioButton GroupName="Nav" Tag="lib" IsChecked="True" Style="{StaticResource NavButton}" Click="Nav_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoLib}"/></Viewbox>
+                                <TextBlock Text="Biblioteca" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton GroupName="Nav" Tag="play" Style="{StaticResource NavButton}" Click="Nav_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPlayCircle}"/></Viewbox>
+                                <TextBlock Text="Reproducción" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton GroupName="Nav" Tag="perf" Style="{StaticResource NavButton}" Click="Nav_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoBolt}"/></Viewbox>
+                                <TextBlock Text="Rendimiento" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton GroupName="Nav" Tag="pause" Style="{StaticResource NavButton}" Click="Nav_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPauseBars}"/></Viewbox>
+                                <TextBlock Text="Pausa automática" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton GroupName="Nav" Tag="general" Style="{StaticResource NavButton}" Click="Nav_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoSliders}"/></Viewbox>
+                                <TextBlock Text="General" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Estado -->
+                <Border Grid.Row="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+                        BorderThickness="1" CornerRadius="14" Padding="14">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Width="12" Height="12" Margin="2,3,12,0" VerticalAlignment="Top">
+                                <Grid.Triggers>
+                                    <EventTrigger RoutedEvent="Grid.Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard Timeline.DesiredFrameRate="30" RepeatBehavior="Forever">
+                                                <DoubleAnimation Storyboard.TargetName="RingScale" Storyboard.TargetProperty="ScaleX" From="1" To="2.6" Duration="0:0:1.8"/>
+                                                <DoubleAnimation Storyboard.TargetName="RingScale" Storyboard.TargetProperty="ScaleY" From="1" To="2.6" Duration="0:0:1.8"/>
+                                                <DoubleAnimation Storyboard.TargetName="DotRing" Storyboard.TargetProperty="Opacity" From="0.55" To="0" Duration="0:0:1.8"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Grid.Triggers>
+                                <Ellipse x:Name="DotRing" Fill="{Binding Fill, ElementName=Dot}" Visibility="Collapsed"
+                                         RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform>
+                                        <ScaleTransform x:Name="RingScale" ScaleX="1" ScaleY="1"/>
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                                <Ellipse x:Name="Dot">
+                                    <Ellipse.Fill>
+                                        <SolidColorBrush x:Name="DotBrush" Color="#5B6075"/>
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                            </Grid>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="ESTADO" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource FgDim}"/>
+                                <TextBlock x:Name="TxtStatus" Text="Sin fondo animado" TextWrapping="Wrap" Margin="0,2,0,0"
+                                           FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Grid>
+                        <Button x:Name="BtnPause" Style="{StaticResource Btn}" Padding="12,9" Click="Pause_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="16" Height="16">
+                                    <Path x:Name="PauseIcon" Style="{StaticResource Ico}" Data="{StaticResource IcoPause}"/>
+                                </Viewbox>
+                                <TextBlock x:Name="TxtPause" Text="Pausar" Margin="9,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ============ Contenido ============ -->
+        <Grid x:Name="PageHost" Grid.Column="1" Margin="40,54,34,28">
+
+            <!-- Biblioteca -->
+            <Grid x:Name="PageLibrary">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Margin="0,0,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H1}" Text="Biblioteca"/>
+                        <TextBlock Style="{StaticResource Sub}"
+                                   Text="Tus vídeos. Doble clic o el botón ▶ de cada miniatura para usarlo como fondo."/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" VerticalAlignment="Top"
+                            Padding="18,10" Click="AddVideos_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPlus}"/></Viewbox>
+                            <TextBlock Text="Añadir vídeo" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,0,0,10">
+                    <ListBox x:Name="LibraryList" Background="Transparent" BorderThickness="0" Padding="0"
+                             Foreground="{StaticResource Fg}"
+                             ItemContainerStyle="{StaticResource LibItem}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             SelectionChanged="LibraryList_SelectionChanged"
+                             MouseDoubleClick="LibraryList_DoubleClick">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="Card" Width="226" CornerRadius="13" Background="{StaticResource Panel}"
+                                        BorderBrush="{StaticResource Line}" BorderThickness="1"
+                                        MouseEnter="Tile_MouseEnter" MouseLeave="Tile_MouseLeave">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform/>
+                                    </Border.RenderTransform>
+                                    <Border.Triggers>
+                                        <EventTrigger RoutedEvent="Border.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.35"/>
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                                     From="18" To="0" Duration="0:0:0.45">
+                                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Border.Triggers>
+                                    <StackPanel>
+                                        <Grid Height="127">
+                                            <Border CornerRadius="12,12,0,0" Background="{Binding Fallback}">
+                                                <Viewbox Width="30" Height="30" Opacity="0.35">
+                                                    <Path Style="{StaticResource Ico}" Stroke="White"
+                                                          Data="{StaticResource IcoPlayCircle}"/>
+                                                </Viewbox>
+                                            </Border>
+                                            <Border CornerRadius="12,12,0,0">
+                                                <Border.Background>
+                                                    <ImageBrush ImageSource="{Binding Thumb}" Stretch="UniformToFill"/>
+                                                </Border.Background>
+                                            </Border>
+
+                                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,10,0,0"
+                                                    Background="#CC0B0D14" CornerRadius="9" Padding="8,3,10,3"
+                                                    Visibility="{Binding ActiveVisibility}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="7" Height="7" Fill="#4ADE80" VerticalAlignment="Center">
+                                                        <Ellipse.Triggers>
+                                                            <EventTrigger RoutedEvent="Ellipse.Loaded">
+                                                                <BeginStoryboard>
+                                                                    <Storyboard Timeline.DesiredFrameRate="20" RepeatBehavior="Forever" AutoReverse="True">
+                                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.3" Duration="0:0:0.9"/>
+                                                                    </Storyboard>
+                                                                </BeginStoryboard>
+                                                            </EventTrigger>
+                                                        </Ellipse.Triggers>
+                                                    </Ellipse>
+                                                    <TextBlock Text="EN USO" FontSize="10" FontWeight="Bold" Foreground="White" Margin="6,0,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Button x:Name="PlayBtn" Style="{StaticResource TilePlay}" Opacity="0"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,10"
+                                                    ToolTip="Usar como fondo" Click="TilePlay_Click">
+                                                <Viewbox Width="15" Height="15">
+                                                    <Path Style="{StaticResource IcoSolid}" Data="{StaticResource IcoPlay}"/>
+                                                </Viewbox>
+                                            </Button>
+                                        </Grid>
+                                        <StackPanel Margin="14,10,14,12">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Folder}" FontSize="11" Margin="0,2,0,0"
+                                                       Foreground="{StaticResource FgDim}" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
+                                        <Trigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="PlayBtn" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.EnterActions>
+                                        <Trigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="PlayBtn" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.ExitActions>
+                                    </Trigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- Estado vacío -->
+                    <Grid x:Name="EmptyState" Visibility="Collapsed" Margin="0,4,10,14">
+                        <Rectangle RadiusX="18" RadiusY="18" Stroke="#303753" StrokeThickness="1.5"
+                                   StrokeDashArray="4 4" Fill="#0AFFFFFF"/>
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <Border Width="72" Height="72" CornerRadius="22" HorizontalAlignment="Center"
+                                    Background="#1B2036" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Border.RenderTransform>
+                                    <TranslateTransform x:Name="EmptyFloat"/>
+                                </Border.RenderTransform>
+                                <Border.Triggers>
+                                    <EventTrigger RoutedEvent="Border.Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard Timeline.DesiredFrameRate="30" RepeatBehavior="Forever" AutoReverse="True">
+                                                <DoubleAnimation Storyboard.TargetName="EmptyFloat" Storyboard.TargetProperty="Y"
+                                                                 From="0" To="-8" Duration="0:0:1.6">
+                                                    <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Border.Triggers>
+                                <Viewbox Width="34" Height="34">
+                                    <Path Style="{StaticResource Ico}" Data="{StaticResource IcoDownload}"/>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock Text="Arrastra aquí tus vídeos" FontSize="17" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" Margin="0,18,0,4"/>
+                            <TextBlock Text="MP4, MKV, WebM, MOV, AVI… Recomendado: MP4 (H.264)."
+                                       Foreground="{StaticResource FgDim}" HorizontalAlignment="Center" Margin="0,0,0,18"/>
+                            <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"
+                                    Padding="20,10" Content="Elegir vídeos…" Click="AddVideos_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal">
+                    <Button x:Name="BtnUse" Style="{StaticResource Btn}" Click="SetWallpaper_Click" IsEnabled="False">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPlayCircle}"/></Viewbox>
+                            <TextBlock Text="Usar como fondo" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnRemove" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="Remove_Click" IsEnabled="False">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoTrash}"/></Viewbox>
+                            <TextBlock Text="Quitar de la lista" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnStop" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="Stop_Click" IsEnabled="False">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoStop}"/></Viewbox>
+                            <TextBlock Text="Detener fondo" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <Border x:Name="ErrorBanner" Grid.Row="3" Visibility="Collapsed" Margin="0,12,0,0"
+                        Background="#26FF6B6B" BorderBrush="#55FF6B6B" BorderThickness="1" CornerRadius="10"
+                        Padding="12,10" TextElement.Foreground="#FF9A9A">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="ErrorMove"/>
+                    </Border.RenderTransform>
+                    <StackPanel Orientation="Horizontal">
+                        <Viewbox Width="18" Height="18" VerticalAlignment="Top">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcoWarn}"/>
+                        </Viewbox>
+                        <TextBlock x:Name="TxtError" TextWrapping="Wrap" Margin="10,0,0,0" MaxWidth="640"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Reproducción -->
+            <ScrollViewer x:Name="PagePlayback" Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,10,8">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H1}" Text="Reproducción"/>
+                        <TextBlock Style="{StaticResource Sub}" Text="Cómo se muestra el vídeo en tu escritorio."/>
+                    </StackPanel>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoVolume}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Silenciar"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Los fondos suelen ir sin sonido."/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkMuted" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoVolume}"/></Viewbox>
+                            </Border>
+                            <TextBlock Grid.Column="1" Style="{StaticResource RowTitle}" Text="Volumen" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <Slider x:Name="SldVolume" Style="{StaticResource Sld}" Width="220"
+                                        Minimum="0" Maximum="1" ValueChanged="OnSliderChanged"/>
+                                <TextBlock x:Name="TxtVolume" Width="58" TextAlignment="Right" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" Foreground="{StaticResource AccentSoft}"/>
+                            </StackPanel>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoSpeed}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Velocidad"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Reducirla también baja un poco el consumo."/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <Slider x:Name="SldSpeed" Style="{StaticResource Sld}" Width="220"
+                                        Minimum="0.25" Maximum="2" TickFrequency="0.25" IsSnapToTickEnabled="True"
+                                        ValueChanged="OnSliderChanged"/>
+                                <TextBlock x:Name="TxtSpeed" Width="58" TextAlignment="Right" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" Foreground="{StaticResource AccentSoft}"/>
+                            </StackPanel>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFit}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Ajuste de imagen"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Rellenar recorta los bordes; Ajustar deja franjas negras."/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                                <StackPanel x:Name="SegFit" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="Fill" Content="Rellenar" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="Fit" Content="Ajustar" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="Stretch" Content="Estirar" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="Center" Content="Centrar" Click="OnChanged"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMonitor}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Monitores"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="«Extender» continúa el vídeo por todos los monitores; un solo monitor consume menos."/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                                <StackPanel x:Name="SegMonitors" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="All" Content="Todos" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="Span" Content="Extender" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="Primary" Content="Solo el principal" Click="OnChanged"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl x:Name="CardMonitorLayout" Style="{StaticResource Card}" Visibility="Collapsed">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Organizar monitores"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="Arrastra cada pantalla para decidir qué parte del vídeo se muestra en ella."/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Restablecer" Style="{StaticResource Btn}" Click="ResetMonitorLayout_Click"/>
+                            </Grid>
+                            <Border Background="{StaticResource Inset}" CornerRadius="11" Padding="8">
+                                <Canvas x:Name="MonitorCanvas" Height="150" ClipToBounds="True"/>
+                            </Border>
+                        </StackPanel>
+                    </ContentControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Rendimiento -->
+            <ScrollViewer x:Name="PagePerf" Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,10,8">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H1}" Text="Rendimiento"/>
+                        <TextBlock Style="{StaticResource Sub}" Text="Controla cuántos recursos usa el fondo animado."/>
+                    </StackPanel>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFps}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Límite de FPS del vídeo"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Reduce los fotogramas por segundo del vídeo para gastar menos CPU y GPU. Solo baja: si el vídeo ya va a menos FPS que el límite, no se toca. Al cambiarlo, el vídeo se reinicia."/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1" VerticalAlignment="Center">
+                                <StackPanel x:Name="SegFps" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="0" Content="Sin límite" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="60" Content="60" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="30" Content="30" Click="OnChanged"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMonitor}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Reducir el vídeo a la resolución de la pantalla"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Si el vídeo es mayor que tu pantalla (p. ej. 4K en un portátil), prepara una copia a su tamaño: menos carga de GPU y de memoria. Si cambias de monitor o de resolución, se prepara otra copia para el nuevo tamaño. No se aplica con el ajuste «Centrar»."/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkShrink" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPrio}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Prioridad del proceso"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Baja evita que el fondo compita con tus juegos y programas."/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                                <StackPanel x:Name="SegPriority" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="Normal" Content="Normal" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="BelowNormal" Content="Baja" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="Idle" Content="Mínima" Click="OnChanged"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoClock}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Frecuencia de comprobación"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Cada cuánto se revisa si hay ventanas tapando el fondo."/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                                <StackPanel x:Name="SegInterval" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="500" Content="0,5 s" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="1000" Content="1 s" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="2000" Content="2 s" Click="OnChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="5000" Content="5 s" Click="OnChanged"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </ContentControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Pausa automática -->
+            <ScrollViewer x:Name="PagePause" Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,10,8">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H1}" Text="Pausa automática"/>
+                        <TextBlock Style="{StaticResource Sub}" Text="Cuando el fondo no se ve, se pausa para no gastar CPU, GPU ni batería. Se reanuda solo."/>
+                    </StackPanel>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMaximize}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Pausar con una ventana maximizada"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Se comprueba monitor a monitor: solo se pausa el que está tapado."/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkPauseMax" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFullscreen}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Pausar con aplicaciones a pantalla completa"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Juegos, vídeos en pantalla completa, presentaciones…"/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkPauseFull" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoBattery}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Pausar con batería"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="En portátiles desenchufados. No afecta a equipos de sobremesa."/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkPauseBattery" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoLock}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Pausar con la sesión bloqueada"/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkPauseLock" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Top"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoBan}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Programas que no deben pausar el fondo"/>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,10"
+                                           Text="Nombres de proceso separados por comas (sin .exe), p. ej. Rainmeter, Widgets."/>
+                                <TextBox x:Name="TxtIgnored" Style="{StaticResource Input}" LostFocus="OnChanged"/>
+                            </StackPanel>
+                        </Grid>
+                    </ContentControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- General -->
+            <ScrollViewer x:Name="PageGeneral" Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,10,8">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H1}" Text="General"/>
+                        <TextBlock Style="{StaticResource Sub}" Text="LiveWall sigue funcionando en segundo plano desde el icono de la bandeja del sistema."/>
+                    </StackPanel>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPower}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Iniciar con Windows"/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkStartup" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMin}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Arrancar minimizado"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Al iniciar con Windows, solo aparece el icono de la bandeja."/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkStartMin" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoTray}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Cerrar la ventana la envía a la bandeja"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Si lo desactivas, cerrar la ventana cierra LiveWall."/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkCloseTray" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
+                        </Grid>
+                    </ContentControl>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Style="{StaticResource Btn}" Click="OpenData_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFolder}"/></Viewbox>
+                                <TextBlock Text="Abrir carpeta de datos y log" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource Btn}" Margin="8,0,0,0" Click="Exit_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoExit}"/></Viewbox>
+                                <TextBlock Text="Salir de LiveWall" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ============ Botones de ventana ============ -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <Button Style="{StaticResource WinBtn}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                    ToolTip="Minimizar" Click="Minimize_Click">
+                <Viewbox Width="14" Height="14"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMin}"/></Viewbox>
+            </Button>
+            <Button Style="{StaticResource WinClose}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                    ToolTip="Cerrar" Click="Close_Click">
+                <Viewbox Width="14" Height="14"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoClose}"/></Viewbox>
+            </Button>
+        </StackPanel>
+
+        <!-- ============ Aviso al arrastrar archivos ============ -->
+        <Grid x:Name="DropOverlay" Grid.ColumnSpan="2" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False">
+            <Border Background="#E60B0D14"/>
+            <Rectangle Margin="28" RadiusX="22" RadiusY="22" Stroke="#8576FF" StrokeThickness="2" StrokeDashArray="5 4"
+                       Fill="#168576FF"/>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Border Width="84" Height="84" CornerRadius="26" Background="{StaticResource AccentGrad}" HorizontalAlignment="Center"
+                        TextElement.Foreground="White">
+                    <Border.Effect>
+                        <DropShadowEffect Color="#7B6CFF" BlurRadius="30" ShadowDepth="0" Opacity="0.6"/>
+                    </Border.Effect>
+                    <Viewbox Width="40" Height="40"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoDownload}"/></Viewbox>
+                </Border>
+                <TextBlock Text="Suelta para añadir a tu biblioteca" FontSize="21" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Margin="0,20,0,0"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

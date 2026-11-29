@@ -1,0 +1,61 @@
+using System.Collections.Generic;
+
+namespace LiveWall.Models;
+
+public enum FitMode { Fill, Fit, Stretch, Center }
+public enum MonitorMode { All, Primary, Span }
+public enum PriorityMode { Normal, BelowNormal, Idle }
+
+/// <summary>Cómo se ancla la ventana al escritorio. Auto funciona en Windows 10 y 11 (incluida 24H2).</summary>
+public enum EmbedMode { Auto, Classic, Progman }
+
+public class MonitorRect
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+}
+
+public class AppSettings
+{
+    /// <summary>Versión de los ajustes guardados; permite migrar valores por defecto al actualizar la app.</summary>
+    public const int CurrentVersion = 2;
+    public int SettingsVersion { get; set; } = 0;
+
+    // Biblioteca
+    public List<string> Library { get; set; } = new();
+    public string? CurrentVideo { get; set; }
+
+    // Reproducción
+    public bool Muted { get; set; } = true;
+    public double Volume { get; set; } = 0.3;
+    public double Speed { get; set; } = 1.0;
+    public FitMode Fit { get; set; } = FitMode.Fill;
+    public MonitorMode Monitors { get; set; } = MonitorMode.All;
+    public Dictionary<string, MonitorRect> MonitorLayout { get; set; } = new();
+
+    // Rendimiento
+    /// <summary>0 = sin límite. Limita los FPS del vídeo (por defecto 30).</summary>
+    public int FpsLimit { get; set; } = 30;
+    /// <summary>Prepara una copia del vídeo a la resolución de la pantalla (si el vídeo es mayor). Se rehace si cambia el monitor.</summary>
+    public bool ShrinkToScreen { get; set; } = true;
+    public PriorityMode Priority { get; set; } = PriorityMode.BelowNormal;
+    public int CheckIntervalMs { get; set; } = 1000;
+
+    // Pausa automática
+    public bool PauseOnMaximized { get; set; } = true;
+    public bool PauseOnFullscreen { get; set; } = true;
+    public bool PauseOnBattery { get; set; } = false;
+    public bool PauseOnLock { get; set; } = true;
+    public List<string> IgnoredProcesses { get; set; } = new()
+    {
+        "SearchHost", "StartMenuExperienceHost", "ShellExperienceHost", "TextInputHost"
+    };
+
+    // General
+    public bool StartWithWindows { get; set; } = false;
+    public bool StartMinimized { get; set; } = true;
+    public bool CloseToTray { get; set; } = true;
+    public EmbedMode Embed { get; set; } = EmbedMode.Auto;
+}
