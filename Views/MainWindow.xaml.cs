@@ -720,23 +720,35 @@ public partial class MainWindow : Window
         CardSlots.Visibility = rot ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void RotHours_Commit(object sender, RoutedEventArgs e)
+    private static bool TryParseHours(string? text, out double hours)
     {
-        string text = TxtRotHours.Text.Trim().Replace(',', '.');
-        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double h) || h < 0.25 || h > 168)
-        {
-            TxtRotHours.Text = _s.RotationHours.ToString("0.##", CultureInfo.CurrentCulture);
-            return;
-        }
+        hours = 0;
+        string t = (text ?? "").Trim().Replace(',', '.');
+        return double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out hours) && hours >= 0.25 && hours <= 168;
+    }
 
-        TxtRotHours.Text = h.ToString("0.##", CultureInfo.CurrentCulture);
+    /// <summary>Se guarda en cuanto lo escrito es un valor válido, sin tocar el texto mientras se teclea.</summary>
+    private void RotHours_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!_ready || !TryParseHours(TxtRotHours.Text, out double h)) return;
         if (Math.Abs(h - _s.RotationHours) < 1e-9) return;
 
         _s.RotationHours = h;
         // El próximo cambio se recalcula con el nuevo intervalo.
         if (_s.RotationNextChange > DateTime.Now) _s.RotationNextChange = DateTime.Now.AddHours(h);
-        SettingsService.Save(_s);
+        Logger.Write($"Rotación: intervalo cambiado a {h} h.");
+        _saveTimer.Stop();
+        _saveTimer.Start();
         UpdateScheduleNote();
+    }
+
+    /// <summary>Al salir del campo: si el texto no es válido, vuelve al último valor guardado (no al 3 inicial).</summary>
+    private void RotHours_Commit(object sender, RoutedEventArgs e)
+    {
+        if (TryParseHours(TxtRotHours.Text, out double h))
+            TxtRotHours.Text = h.ToString("0.##", CultureInfo.CurrentCulture);
+        else
+            TxtRotHours.Text = _s.RotationHours.ToString("0.##", CultureInfo.CurrentCulture);
     }
 
     private void RotHours_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)

@@ -468,9 +468,9 @@
                                     <TextBlock Style="{StaticResource RowTitle}" Text="Cambiar cada"/>
                                     <TextBlock Style="{StaticResource Hint}" Text="Usa todos los vídeos de la biblioteca. No se repite ninguno hasta que han salido todos."/>
                                 </StackPanel>
-                                <TextBox x:Name="TxtRotHours" Grid.Column="1" Style="{StaticResource Input}" Width="72"
+                                <TextBox x:Name="TxtRotHours" Grid.Column="1" Style="{StaticResource Input}" Width="84"
                                          TextAlignment="Center" MaxLength="6" VerticalAlignment="Center"
-                                         LostFocus="RotHours_Commit" KeyDown="RotHours_KeyDown"/>
+                                         TextChanged="RotHours_TextChanged" LostFocus="RotHours_Commit" KeyDown="RotHours_KeyDown"/>
                                 <TextBlock Grid.Column="2" Style="{StaticResource Hint}" Text="horas" Margin="8,0,14,0" VerticalAlignment="Center"/>
                                 <Button Grid.Column="3" Content="Cambiar ahora" Style="{StaticResource Btn}" Click="RotateNow_Click"/>
                             </Grid>
