@@ -20,7 +20,7 @@ public class MonitorRect
 public class AppSettings
 {
     /// <summary>Versión de los ajustes guardados; permite migrar valores por defecto al actualizar la app.</summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
     public int SettingsVersion { get; set; } = 0;
 
     // Biblioteca
@@ -56,7 +56,7 @@ public class AppSettings
     };
 
     // General
-    public bool StartWithWindows { get; set; } = false;
+    public bool StartWithWindows { get; set; } = true;
     public bool StartMinimized { get; set; } = true;
     public bool CloseToTray { get; set; } = true;
     public EmbedMode Embed { get; set; } = EmbedMode.Auto;

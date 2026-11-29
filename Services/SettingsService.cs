@@ -59,6 +59,12 @@ public static class SettingsService
             s.PauseOnBattery = false;
         }
 
+        if (s.SettingsVersion < 4)
+        {
+            // v4: «Iniciar con Windows» activado por defecto (una sola vez al actualizar).
+            s.StartWithWindows = true;
+        }
+
         s.SettingsVersion = AppSettings.CurrentVersion;
         Save(s);
         Logger.Write($"Ajustes actualizados a la versión {s.SettingsVersion}.");
