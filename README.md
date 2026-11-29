@@ -4,18 +4,19 @@ Aplicación de escritorio (C# / .NET 8 / WPF + mpv) que reproduce un vídeo como
 
 ## Funciones
 
-- **Biblioteca de vídeos**: añade vídeos con el botón o arrastrándolos a la ventana; doble clic para usarlos como fondo.
-- **Segundo plano**: vive en la bandeja del sistema (cerrar la ventana no cierra el fondo). Opción de iniciar con Windows y arrancar minimizado.
+- **Biblioteca de vídeos**: añade vídeos con el botón o arrastrándolos a la ventana; doble clic para usarlos como fondo. Al pasar el ratón por una miniatura se previsualiza el vídeo (usa la copia ligera si existe; los vídeos pesados sin copia se quedan con la miniatura fija).
+- **Segundo plano**: vive en la bandeja del sistema (cerrar la ventana no cierra el fondo). Inicia con Windows y arranca minimizada por defecto (se puede desactivar en Ajustes). El icono de la app (círculo con degradado violeta y triángulo de reproducción) es el mismo en la ventana, el instalador y la bandeja.
 - **Pausa automática** (comprobada monitor a monitor y al instante, con eventos de ventana de Windows):
   - ventana maximizada o aplicación a pantalla completa (juegos, vídeo…),
-  - portátil con batería, sesión bloqueada,
+  - sesión bloqueada,
+  - opcionales (desactivadas por defecto): portátil funcionando con batería y modo de ahorro de batería de Windows (también «Mejor eficiencia energética»),
   - lista de programas ignorados.
 - **Transición fluida**: al maximizar una ventana el vídeo se **pausa al instante en el último fotograma** sin descargarse de memoria, de modo que al volver al escritorio se reanuda sin mostrar el fondo de Windows.
 - **Motor mpv**: proceso separado con decodificación por hardware (D3D11VA / DXVA2). Sin mpv se usa el reproductor integrado de Windows como respaldo.
-- **Rendimiento**: límite de FPS del vídeo (30 / 60), prioridad del proceso, frecuencia de comprobación, velocidad, un monitor o todos.
+- **Rendimiento**: límite de FPS del vídeo (30 por defecto; también 60 o sin límite), reducción del vídeo a la resolución de la pantalla (activada por defecto), prioridad del proceso, frecuencia de comprobación, velocidad, un monitor o todos.
   - El límite de FPS **solo baja** la tasa: LiveWall lee antes los FPS reales del vídeo con mpv y aplica el filtro únicamente si superan el límite (un vídeo de 24 fps con límite 30 no se toca). Si no puede leerlos, no limita y lo anota en el log. Si no hay copia, el límite se aplica descartando fotogramas al presentarlos (sin filtro). Solo el recorte del modo «Extender» usa filtro, con `--hwdec=auto-copy-safe`; sin filtros, `--hwdec=auto-safe` (sin copia).
   - **Copia ligera**: con límite de FPS activo y un vídeo que lo supera, y/o con «Reducir el vídeo a la resolución de la pantalla» y un vídeo mayor que la pantalla, LiveWall prepara **una vez** una copia recodificada (en `%AppData%\LiveWall\cache`, máx. 8 copias; el original no se toca y las copias se hacen siempre desde él). Mientras se prepara suena el original y al terminar cambia solo a la copia, que se decodifica por hardware sin filtros ni copias a RAM. Si cambias de monitor o de resolución se prepara otra copia para el tamaño nuevo (y si el monitor nuevo es igual o mayor que el vídeo, se vuelve al original). El reescalado no se aplica con el ajuste «Centrar». Requiere un mpv con codificador x264; si no lo tiene, queda anotado en el log y se sigue con el original.
-- **Reproducción**: silencio/volumen, ajuste de imagen (rellenar, ajustar, estirar, centrar), bucle continuo.
+- **Reproducción**: silencio (por defecto; al quitarlo se recarga el fondo una vez)/volumen, ajuste de imagen (rellenar, ajustar, estirar, centrar), bucle continuo.
 - Varios monitores, DPI alto, reanclaje automático si se reinicia el Explorador de Windows.
 - Formatos: con el motor mpv casi cualquier vídeo (MP4, MKV, WebM, AVI, MOV…).
 
