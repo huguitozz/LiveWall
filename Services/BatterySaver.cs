@@ -35,22 +35,49 @@ internal static class BatterySaver
         public int BatteryFullLifeTime;
     }
 
-    [DllImport("kernel32.dll")]
+    [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetSystemPowerStatus(out SystemPowerStatus status);
 
     /// <summary>
     /// Se consulta el estado real de Windows en cada llamada (el aviso de cambio de modo no siempre llega,
     /// p. ej. en Windows 11 con «Ahorro de energía»); el aviso solo sirve para reaccionar antes.
     /// </summary>
+    private static int _lastFlag = -1;
+
     public static bool IsOn
     {
         get
         {
             try
             {
-                if (GetSystemPowerStatus(out var st) && st.SystemStatusFlag == 1) return true;
+                if (GetSystemPowerStatus(out var st))
+                {
+                    // Deja constancia en el log cuando cambia el valor que informa Windows (para diagnosticar).
+                    if (st.SystemStatusFlag != _lastFlag)
+                    {
+                        _lastFlag = st.SystemStatusFlag;
+                        Logger.Write($"Estado de energía de Windows: ahorro de batería={st.SystemStatusFlag}, " +
+                                     $"red eléctrica={st.ACLineStatus}, batería={st.BatteryLifePercent}%.");
+                    }
+                    if (st.SystemStatusFlag == 1) return true;
+                }
+                else
+                {
+                    if (_lastFlag != -2)
+                    {
+                        _lastFlag = -2;
+                        Logger.Write("GetSystemPowerStatus falló (error " + Marshal.GetLastWin32Error() + ").");
+                    }
+                }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                if (_lastFlag != -3)
+                {
+                    _lastFlag = -3;
+                    Logger.Write("Ahorro de batería: " + ex.Message);
+                }
+            }
             return _isOn;
         }
     }
