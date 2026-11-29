@@ -724,6 +724,25 @@
                             </Grid.ColumnDefinitions>
                             <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
                                     HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoBolt}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource RowTitle}" Text="Pausar con el ahorro de batería"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Cuando Windows tiene activado el ahorro de batería. No es lo mismo que estar desenchufado."/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkPauseBatterySaver" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
+                        </Grid>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoLock}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">

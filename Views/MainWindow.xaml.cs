@@ -623,6 +623,7 @@ public partial class MainWindow : Window
         ChkPauseMax.IsChecked = _s.PauseOnMaximized;
         ChkPauseFull.IsChecked = _s.PauseOnFullscreen;
         ChkPauseBattery.IsChecked = _s.PauseOnBattery;
+        ChkPauseBatterySaver.IsChecked = _s.PauseOnBatterySaver;
         ChkPauseLock.IsChecked = _s.PauseOnLock;
         TxtIgnored.Text = string.Join(", ", _s.IgnoredProcesses);
 
@@ -650,6 +651,7 @@ public partial class MainWindow : Window
         _s.PauseOnMaximized = ChkPauseMax.IsChecked == true;
         _s.PauseOnFullscreen = ChkPauseFull.IsChecked == true;
         _s.PauseOnBattery = ChkPauseBattery.IsChecked == true;
+        _s.PauseOnBatterySaver = ChkPauseBatterySaver.IsChecked == true;
         _s.PauseOnLock = ChkPauseLock.IsChecked == true;
         _s.IgnoredProcesses = TxtIgnored.Text
             .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

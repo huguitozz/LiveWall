@@ -47,6 +47,8 @@ public class AppSettings
     public bool PauseOnMaximized { get; set; } = true;
     public bool PauseOnFullscreen { get; set; } = true;
     public bool PauseOnBattery { get; set; } = false;
+    /// <summary>Pausa cuando Windows tiene activado el ahorro de batería (no basta con estar desenchufado).</summary>
+    public bool PauseOnBatterySaver { get; set; } = false;
     public bool PauseOnLock { get; set; } = true;
     public List<string> IgnoredProcesses { get; set; } = new()
     {

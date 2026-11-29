@@ -151,6 +151,8 @@ public sealed class WallpaperManager : IDisposable
         SystemEvents.SessionSwitch += OnSessionSwitch;
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         SystemEvents.PowerModeChanged += OnPowerChanged;
+        BatterySaver.Changed += OnBatterySaverChanged;
+        BatterySaver.Start();
 
         RefreshIgnoredSet();
     }
@@ -348,6 +350,8 @@ public sealed class WallpaperManager : IDisposable
         SystemEvents.SessionSwitch -= OnSessionSwitch;
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         SystemEvents.PowerModeChanged -= OnPowerChanged;
+        BatterySaver.Changed -= OnBatterySaverChanged;
+        BatterySaver.Stop();
         CancelOptimize();
         Stop();
     }
@@ -380,6 +384,8 @@ public sealed class WallpaperManager : IDisposable
             globalReason = "Pausado manualmente";
         else if (_s.PauseOnLock && _locked)
             globalReason = "Pausado (sesión bloqueada)";
+        else if (_s.PauseOnBatterySaver && BatterySaver.IsOn)
+            globalReason = "Pausado (ahorro de batería)";
         else if (_s.PauseOnBattery &&
                  Forms.SystemInformation.PowerStatus.PowerLineStatus == Forms.PowerLineStatus.Offline)
             globalReason = "Pausado (funcionando con batería)";
@@ -947,6 +953,17 @@ public sealed class WallpaperManager : IDisposable
         {
             _displayTimer.Stop();
             _displayTimer.Start();
+        }));
+    }
+
+    private void OnBatterySaverChanged()
+    {
+        _dispatcher.BeginInvoke(new Action(() =>
+        {
+            Logger.Write(BatterySaver.IsOn
+                ? "Windows activó el ahorro de batería."
+                : "Windows desactivó el ahorro de batería.");
+            Evaluate();
         }));
     }
 

@@ -1,0 +1,66 @@
+using System;
+using System.Runtime.InteropServices;
+
+namespace LiveWall.Services;
+
+/// <summary>
+/// Vigila el modo «Ahorro de batería» de Windows. No es lo mismo que estar desenchufado:
+/// solo está activo cuando el usuario o Windows enciende ese modo.
+/// </summary>
+internal static class BatterySaver
+{
+    private const int BatterySaverMode = 0; // EffectivePowerModeBatterySaver
+
+    private delegate void ModeCallback(int mode, IntPtr context);
+
+    [DllImport("powrprof.dll")]
+    private static extern int PowerRegisterForEffectivePowerModeNotifications(
+        uint version, ModeCallback callback, IntPtr context, out IntPtr registration);
+
+    [DllImport("powrprof.dll")]
+    private static extern int PowerUnregisterFromEffectivePowerModeNotifications(IntPtr registration);
+
+    private static ModeCallback? _callback;
+    private static IntPtr _handle;
+    private static volatile bool _isOn;
+
+    public static bool IsOn => _isOn;
+
+    public static event Action? Changed;
+
+    public static void Start()
+    {
+        if (_callback != null) return;
+
+        _callback = OnMode;
+        // V2 incluye los modos nuevos; si Windows no lo acepta, V1 también distingue el ahorro.
+        int hr = PowerRegisterForEffectivePowerModeNotifications(2, _callback, IntPtr.Zero, out _handle);
+        if (hr != 0)
+            hr = PowerRegisterForEffectivePowerModeNotifications(1, _callback, IntPtr.Zero, out _handle);
+
+        if (hr != 0)
+        {
+            _callback = null;
+            _handle = IntPtr.Zero;
+            Logger.Write("No se pudo vigilar el ahorro de batería (código " + hr + ").");
+        }
+    }
+
+    public static void Stop()
+    {
+        if (_handle != IntPtr.Zero)
+        {
+            try { PowerUnregisterFromEffectivePowerModeNotifications(_handle); } catch { }
+            _handle = IntPtr.Zero;
+        }
+        _callback = null;
+    }
+
+    private static void OnMode(int mode, IntPtr context)
+    {
+        bool on = mode == BatterySaverMode;
+        if (on == _isOn) return;
+        _isOn = on;
+        Changed?.Invoke();
+    }
+}
