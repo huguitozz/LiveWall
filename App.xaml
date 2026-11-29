@@ -49,7 +49,6 @@
         <StreamGeometry x:Key="IcoBan">M12,3a9,9 0 1 1 0,18a9,9 0 1 1 0,-18z M5.6,5.6l12.8,12.8</StreamGeometry>
         <StreamGeometry x:Key="IcoFps">M3,13h3l2,-6l3,12l3,-9l1.5,3h5.5</StreamGeometry>
         <StreamGeometry x:Key="IcoPrio">M5,19v-7 M10,19v-11 M15,19v-14 M20,19v-9</StreamGeometry>
-        <StreamGeometry x:Key="IcoClock">M12,3a9,9 0 1 1 0,18a9,9 0 1 1 0,-18z M12,7v5l3,2</StreamGeometry>
         <StreamGeometry x:Key="IcoTray">M3,6h18v12h-18z M3,14h6l1,2h4l1,-2h6</StreamGeometry>
         <StreamGeometry x:Key="IcoDownload">M12,4v11 M7,11l5,5l5,-5 M5,20h14</StreamGeometry>
         <StreamGeometry x:Key="IcoWarn">M12,4l9,16h-18z M12,10v4 M12,17v0.5</StreamGeometry>
