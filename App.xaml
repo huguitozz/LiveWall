@@ -757,20 +757,29 @@
         <!-- ===================== Cuadro de texto ===================== -->
         <Style x:Key="Input" TargetType="TextBox">
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Background" Value="Transparent"/>
             <Setter Property="CaretBrush" Value="{StaticResource Fg}"/>
             <Setter Property="SelectionBrush" Value="#8576FF"/>
-            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
-                        <Grid>
-                            <Border Background="{StaticResource Inset}" BorderBrush="{StaticResource Line}"
-                                    BorderThickness="1" CornerRadius="10"/>
-                            <Border x:Name="Ring" BorderBrush="{StaticResource AccentGrad}" BorderThickness="1.5"
-                                    CornerRadius="10" Opacity="0" IsHitTestVisible="False"/>
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
-                        </Grid>
+                        <Border Background="{StaticResource Inset}" BorderBrush="{StaticResource Line}"
+                                BorderThickness="1" CornerRadius="10" SnapsToDevicePixels="True">
+                            <Grid>
+                                <Border x:Name="Ring" BorderBrush="{StaticResource AccentGrad}" BorderThickness="1.5"
+                                        CornerRadius="10" Opacity="0" IsHitTestVisible="False"/>
+                                <ScrollViewer x:Name="PART_ContentHost"
+                                              Margin="{TemplateBinding Padding}"
+                                              Focusable="False"
+                                              HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Hidden"
+                                              Background="{TemplateBinding Background}"
+                                              VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Trigger.EnterActions>
