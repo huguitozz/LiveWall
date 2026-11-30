@@ -187,7 +187,7 @@ public sealed class WallpaperManager : IDisposable
 
         if (_s.ScheduleMode == ScheduleMode.Rotation)
         {
-            if (DateTime.Now >= _s.RotationNextChange) RotateNow();
+            if (DateTime.Now >= _s.RotationNextChange) RotateDue();
             return;
         }
 
@@ -217,30 +217,59 @@ public sealed class WallpaperManager : IDisposable
     /// Rotación aleatoria: saca el siguiente vídeo de la «bolsa». Cuando se vacía se rellena con toda la
     /// biblioteca barajada (el primero nunca es el que ya está puesto), así no se repite ninguno hasta que salen todos.
     /// </summary>
-    public void RotateNow()
+    public void RotateNow() => Rotate(1, DateTime.Now.AddHours(Math.Clamp(_s.RotationHours, 0.25, 168)));
+
+    /// <summary>
+    /// Rotación que se pone al día: si el portátil estuvo suspendido/apagado y han pasado varios intervalos,
+    /// avanza en la bolsa tantos vídeos como intervalos pasaron (como si hubiera estado encendido) y pone el que
+    /// tocaría ahora. El siguiente cambio se alinea con la cuadrícula original, no con «ahora + X horas».
+    /// </summary>
+    private void RotateDue()
+    {
+        double hours = Math.Clamp(_s.RotationHours, 0.25, 168);
+        DateTime now = DateTime.Now;
+        int steps = 1;
+        DateTime next = now.AddHours(hours);
+
+        if (_s.RotationNextChange > DateTime.MinValue && _s.RotationNextChange <= now)
+        {
+            steps = (int)Math.Min(10000, Math.Floor((now - _s.RotationNextChange).TotalHours / hours) + 1);
+            next = _s.RotationNextChange.AddHours(steps * hours);
+            if (next <= now) next = now.AddHours(hours);
+        }
+
+        Rotate(steps, next);
+    }
+
+    private void Rotate(int steps, DateTime nextChange)
     {
         var library = _s.Library.Where(File.Exists).ToList();
         if (library.Count == 0) return;
 
-        double hours = Math.Clamp(_s.RotationHours, 0.25, 168);
-        _s.RotationNextChange = DateTime.Now.AddHours(hours);
+        _s.RotationNextChange = nextChange;
 
         var queue = _s.RotationQueue
             .Where(v => library.Contains(v, StringComparer.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-        if (queue.Count == 0)
+        string? last = _s.CurrentVideo;
+        string video = last ?? library[0];
+        for (int i = 0; i < Math.Max(1, steps); i++)
         {
-            queue = library.OrderBy(_ => Random.Shared.Next()).ToList();
-            if (queue.Count > 1 && string.Equals(queue[0], _s.CurrentVideo, StringComparison.OrdinalIgnoreCase))
+            if (queue.Count == 0)
             {
-                int j = Random.Shared.Next(1, queue.Count);
-                (queue[0], queue[j]) = (queue[j], queue[0]);
+                queue = library.OrderBy(_ => Random.Shared.Next()).ToList();
+                if (queue.Count > 1 && string.Equals(queue[0], last, StringComparison.OrdinalIgnoreCase))
+                {
+                    int j = Random.Shared.Next(1, queue.Count);
+                    (queue[0], queue[j]) = (queue[j], queue[0]);
+                }
             }
-        }
 
-        string video = queue[0];
-        queue.RemoveAt(0);
+            video = queue[0];
+            queue.RemoveAt(0);
+            last = video;
+        }
         _s.RotationQueue = queue;
 
         if (HasWallpaper && string.Equals(_s.CurrentVideo, video, StringComparison.OrdinalIgnoreCase))
@@ -249,7 +278,7 @@ public sealed class WallpaperManager : IDisposable
             return;
         }
 
-        Logger.Write($"Rotación: cambiando a {Path.GetFileName(video)} (quedan {queue.Count} en el ciclo).");
+        Logger.Write($"Rotación: cambiando a {Path.GetFileName(video)} (avance de {steps} intervalo(s); quedan {queue.Count} en el ciclo).");
         Apply(video);   // guarda los ajustes
         LibraryChanged?.Invoke();
     }
@@ -1064,8 +1093,11 @@ public sealed class WallpaperManager : IDisposable
         if (e.Mode != PowerModes.Resume) return;
         _dispatcher.BeginInvoke(new Action(() =>
         {
+            // Tras suspender, la programación se pone al día (franja que toque / rotaciones pendientes).
+            string? before = _s.CurrentVideo;
             CheckSchedule();
-            if (HasWallpaper) Rebuild(force: true);
+            if (HasWallpaper && string.Equals(before, _s.CurrentVideo, StringComparison.OrdinalIgnoreCase))
+                Rebuild(force: true);   // si cambió de vídeo, Apply ya lo ha recargado
         }));
     }
 }
