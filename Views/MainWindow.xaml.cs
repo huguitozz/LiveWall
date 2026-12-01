@@ -396,9 +396,9 @@ public partial class MainWindow : Window
 
     private void UpdateLibraryButtons()
     {
-        bool selected = LibraryList.SelectedItem != null;
-        BtnUse.IsEnabled = selected;
-        BtnRemove.IsEnabled = selected;
+        int count = LibraryList.SelectedItems.Count;
+        BtnUse.IsEnabled = count == 1;
+        BtnRemove.IsEnabled = count > 0;
         BtnStop.IsEnabled = _m.HasWallpaper;
     }
 
@@ -526,15 +526,23 @@ public partial class MainWindow : Window
 
     private void Remove_Click(object sender, RoutedEventArgs e)
     {
-        if (LibraryList.SelectedItem is not VideoEntry entry) return;
+        var selected = LibraryList.SelectedItems.OfType<VideoEntry>().ToList();
+        if (selected.Count == 0) return;
 
-        _s.Library.RemoveAll(x => string.Equals(x, entry.FullPath, StringComparison.OrdinalIgnoreCase));
-        if (string.Equals(_s.CurrentVideo, entry.FullPath, StringComparison.OrdinalIgnoreCase))
+        bool removedCurrent = false;
+        foreach (var entry in selected)
+        {
+            _s.Library.RemoveAll(x => string.Equals(x, entry.FullPath, StringComparison.OrdinalIgnoreCase));
+            if (string.Equals(_s.CurrentVideo, entry.FullPath, StringComparison.OrdinalIgnoreCase))
+                removedCurrent = true;
+            _m.ForgetVideo(entry.FullPath);   // borra miniatura, copias optimizadas y datos del vídeo
+        }
+
+        if (removedCurrent)
             _m.Apply(null);
         else
             SettingsService.Save(_s);
 
-        _m.ForgetVideo(entry.FullPath);   // borra miniatura, copias optimizadas y datos del vídeo
         RefreshLibrary();
     }
 

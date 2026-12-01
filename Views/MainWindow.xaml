@@ -230,6 +230,7 @@
 
                 <Grid Grid.Row="1" Margin="0,0,0,10">
                     <ListBox x:Name="LibraryList" Background="Transparent" BorderThickness="0" Padding="0"
+                             SelectionMode="Extended"
                              Foreground="{StaticResource Fg}"
                              ItemContainerStyle="{StaticResource LibItem}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
