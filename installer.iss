@@ -45,7 +45,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 ; Todo el contenido autocontenido: LiveWall.exe, el runtime de .NET 8 y la carpeta mpv\.
-Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "publish\*"; DestDir: "{app}"; Excludes: "Samples\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Fondos de ejemplo: se guardan tal cual, sin comprimir (los vídeos ya vienen comprimidos y así no se tocan).
+Source: "publish\Samples\*"; DestDir: "{app}\Samples"; Flags: ignoreversion nocompression
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
