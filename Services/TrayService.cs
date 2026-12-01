@@ -16,7 +16,15 @@ public sealed class TrayService : IDisposable
     {
         _isPaused = isPaused;
 
-        var menu = new Forms.ContextMenuStrip();
+        var menu = new Forms.ContextMenuStrip
+        {
+            Renderer = new DarkMenuRenderer(),
+            ShowImageMargin = false,
+            Font = new Font("Segoe UI", 9.5f),
+            BackColor = Color.FromArgb(18, 21, 33),
+            ForeColor = Color.FromArgb(236, 238, 245),
+            Padding = new Forms.Padding(4)
+        };
         var openItem = new Forms.ToolStripMenuItem(Loc.T("Abrir LiveWall", "Open LiveWall"), null, (_, _) => open());
         menu.Items.Add(openItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
@@ -89,5 +97,53 @@ public sealed class TrayService : IDisposable
         {
             NativeMethods.DestroyIcon(handle);
         }
+    }
+
+    private sealed class DarkMenuRenderer : Forms.ToolStripProfessionalRenderer
+    {
+        public DarkMenuRenderer() : base(new DarkColorTable()) { }
+
+        protected override void OnRenderItemText(Forms.ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = Color.FromArgb(236, 238, 245);
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderMenuItemBackground(Forms.ToolStripItemRenderEventArgs e)
+        {
+            var rect = new Rectangle(2, 1, e.Item.Width - 4, e.Item.Height - 2);
+            if (e.Item.Selected)
+            {
+                using var bg = new SolidBrush(Color.FromArgb(42, 48, 74));
+                using var pen = new Pen(Color.FromArgb(133, 118, 255));
+                e.Graphics.FillRectangle(bg, rect);
+                e.Graphics.DrawRectangle(pen, rect);
+            }
+            else
+            {
+                using var bg = new SolidBrush(Color.FromArgb(18, 21, 33));
+                e.Graphics.FillRectangle(bg, rect);
+            }
+        }
+
+        protected override void OnRenderSeparator(Forms.ToolStripSeparatorRenderEventArgs e)
+        {
+            int y = e.Item.Height / 2;
+            using var pen = new Pen(Color.FromArgb(36, 42, 62));
+            e.Graphics.DrawLine(pen, 8, y, e.Item.Width - 8, y);
+        }
+    }
+
+    private sealed class DarkColorTable : Forms.ProfessionalColorTable
+    {
+        private static readonly Color Bg = Color.FromArgb(18, 21, 33);
+        private static readonly Color Border = Color.FromArgb(36, 42, 62);
+        public override Color ToolStripDropDownBackground => Bg;
+        public override Color MenuBorder => Border;
+        public override Color MenuItemBorder => Color.FromArgb(133, 118, 255);
+        public override Color MenuItemSelected => Color.FromArgb(42, 48, 74);
+        public override Color ImageMarginGradientBegin => Bg;
+        public override Color ImageMarginGradientMiddle => Bg;
+        public override Color ImageMarginGradientEnd => Bg;
     }
 }

@@ -26,7 +26,7 @@
             <Canvas.Triggers>
                 <EventTrigger RoutedEvent="Canvas.Loaded">
                     <BeginStoryboard>
-                        <Storyboard Timeline.DesiredFrameRate="20" RepeatBehavior="Forever" AutoReverse="True">
+                        <Storyboard Timeline.DesiredFrameRate="30" RepeatBehavior="Forever" AutoReverse="True">
                             <DoubleAnimation Storyboard.TargetName="BlobAMove" Storyboard.TargetProperty="X" From="0" To="-70" Duration="0:0:11"/>
                             <DoubleAnimation Storyboard.TargetName="BlobAMove" Storyboard.TargetProperty="Y" From="0" To="60" Duration="0:0:13"/>
                             <DoubleAnimation Storyboard.TargetName="BlobBMove" Storyboard.TargetProperty="X" From="0" To="90" Duration="0:0:14"/>
@@ -283,7 +283,7 @@
                                                         <Ellipse.Triggers>
                                                             <EventTrigger RoutedEvent="Ellipse.Loaded">
                                                                 <BeginStoryboard>
-                                                                    <Storyboard Timeline.DesiredFrameRate="20" RepeatBehavior="Forever" AutoReverse="True">
+                                                                    <Storyboard Timeline.DesiredFrameRate="30" RepeatBehavior="Forever" AutoReverse="True">
                                                                         <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.3" Duration="0:0:0.9"/>
                                                                     </Storyboard>
                                                                 </BeginStoryboard>
