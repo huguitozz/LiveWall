@@ -3,14 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="LiveWall" Width="460" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
-        Background="{StaticResource Bg}" Foreground="{StaticResource Fg}"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
     <StackPanel Margin="26,24,26,24">
         <TextBlock x:Name="TxtTitle" Text="¡Bienvenido a LiveWall!" FontSize="20" FontWeight="SemiBold"/>
         <TextBlock x:Name="TxtIntro" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,8,0,0"/>
-        <Border Background="{StaticResource Inset}" CornerRadius="11" Padding="14,10" Margin="0,16,0,0">
-            <TextBlock x:Name="TxtList" Foreground="{StaticResource Fg}" TextWrapping="Wrap" LineHeight="22"/>
+        <Border Background="{DynamicResource Inset}" CornerRadius="11" Padding="14,10" Margin="0,16,0,0">
+            <TextBlock x:Name="TxtList" Foreground="{DynamicResource Fg}" TextWrapping="Wrap" LineHeight="22"/>
         </Border>
         <TextBlock x:Name="TxtNote" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="2,10,0,0"
                    Text="Se añaden a tu biblioteca, pero no se pone ninguno de fondo: elige el que quieras. Puedes quitarlos cuando quieras."/>

@@ -64,6 +64,7 @@ public partial class App : Application
 
         Settings = SettingsService.Load();
         Loc.SetLanguage(Settings.Language);
+        ThemeService.Apply(Settings.Theme);
         // La casilla está en settings.json. Windows solo arranca lo que hay en el Registro,
         // y el instalador borra esa entrada al actualizar. Se reescribe siempre con la ruta actual.
         StartupService.Set(Settings.StartWithWindows);
@@ -90,6 +91,22 @@ public partial class App : Application
             isPaused: () => Manager.ManualPause,
             stop: () => Manager.Apply(null),
             exit: ExitApp);
+
+        // Al cambiar de tema se repinta el menú de la bandeja y se regenera el icono (bandeja y ventana).
+        ThemeService.Changed += () =>
+        {
+            var themed = TrayService.CreateIcon();
+            _tray?.ApplyTheme();
+            _tray?.SetIcon(themed);
+            try
+            {
+                var src = Imaging.CreateBitmapSourceFromHIcon(themed.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                src.Freeze();
+                AppIcon = src;
+                foreach (Window w in Windows) w.Icon = src;
+            }
+            catch { }
+        };
 
         Manager.StatusChanged += status => _tray?.SetTooltip("LiveWall - " + status);
         Manager.ErrorOccurred += message => _tray?.Balloon("LiveWall", message);

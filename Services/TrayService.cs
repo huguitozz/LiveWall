@@ -9,6 +9,7 @@ namespace LiveWall.Services;
 public sealed class TrayService : IDisposable
 {
     private readonly Forms.NotifyIcon _icon;
+    private readonly Forms.ContextMenuStrip _menu;
     private readonly Forms.ToolStripMenuItem _pauseItem;
     private readonly Func<bool> _isPaused;
 
@@ -21,10 +22,10 @@ public sealed class TrayService : IDisposable
             Renderer = new DarkMenuRenderer(),
             ShowImageMargin = false,
             Font = new Font("Segoe UI", 9.5f),
-            BackColor = Color.FromArgb(18, 21, 33),
-            ForeColor = Color.FromArgb(236, 238, 245),
             Padding = new Forms.Padding(4)
         };
+        _menu = menu;
+        ApplyTheme();
         var openItem = new Forms.ToolStripMenuItem(Loc.T("Abrir LiveWall", "Open LiveWall"), null, (_, _) => open());
         menu.Items.Add(openItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
@@ -56,6 +57,17 @@ public sealed class TrayService : IDisposable
         _icon.DoubleClick += (_, _) => open();
     }
 
+    /// <summary>Repinta el menú con los colores del tema actual y regenera el icono de la bandeja.</summary>
+    public void ApplyTheme()
+    {
+        var t = ThemeService.Current;
+        _menu.BackColor = ThemeService.D(t.Panel);
+        _menu.ForeColor = ThemeService.D(t.Fg);
+        _menu.Invalidate();
+    }
+
+    public void SetIcon(Icon icon) => _icon.Icon = icon;
+
     public void SetTooltip(string text)
     {
         // NotifyIcon.Text admite como máximo 63 caracteres.
@@ -80,8 +92,9 @@ public sealed class TrayService : IDisposable
         using (var g = Graphics.FromImage(bmp))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            var theme = ThemeService.Current;
             using var bg = new LinearGradientBrush(new Rectangle(0, 0, 32, 32),
-                Color.FromArgb(108, 140, 255), Color.FromArgb(166, 98, 255), 45f);
+                ThemeService.D(theme.Grad1), ThemeService.D(theme.Grad2), 45f);
             g.FillEllipse(bg, 1, 1, 30, 30);
             using var white = new SolidBrush(Color.White);
             g.FillPolygon(white, new[] { new Point(12, 9), new Point(12, 23), new Point(24, 16) });
@@ -105,7 +118,7 @@ public sealed class TrayService : IDisposable
 
         protected override void OnRenderItemText(Forms.ToolStripItemTextRenderEventArgs e)
         {
-            e.TextColor = Color.FromArgb(236, 238, 245);
+            e.TextColor = ThemeService.D(ThemeService.Current.Fg);
             base.OnRenderItemText(e);
         }
 
@@ -114,14 +127,15 @@ public sealed class TrayService : IDisposable
             var rect = new Rectangle(2, 1, e.Item.Width - 4, e.Item.Height - 2);
             if (e.Item.Selected)
             {
-                using var bg = new SolidBrush(Color.FromArgb(42, 48, 74));
-                using var pen = new Pen(Color.FromArgb(133, 118, 255));
+                var t = ThemeService.Current;
+                using var bg = new SolidBrush(ThemeService.D(ThemeService.Mix(t.Panel, t.Accent, 0.22)));
+                using var pen = new Pen(ThemeService.D(t.Accent));
                 e.Graphics.FillRectangle(bg, rect);
                 e.Graphics.DrawRectangle(pen, rect);
             }
             else
             {
-                using var bg = new SolidBrush(Color.FromArgb(18, 21, 33));
+                using var bg = new SolidBrush(ThemeService.D(ThemeService.Current.Panel));
                 e.Graphics.FillRectangle(bg, rect);
             }
         }
@@ -129,19 +143,19 @@ public sealed class TrayService : IDisposable
         protected override void OnRenderSeparator(Forms.ToolStripSeparatorRenderEventArgs e)
         {
             int y = e.Item.Height / 2;
-            using var pen = new Pen(Color.FromArgb(36, 42, 62));
+            using var pen = new Pen(ThemeService.D(ThemeService.Current.Line));
             e.Graphics.DrawLine(pen, 8, y, e.Item.Width - 8, y);
         }
     }
 
     private sealed class DarkColorTable : Forms.ProfessionalColorTable
     {
-        private static readonly Color Bg = Color.FromArgb(18, 21, 33);
-        private static readonly Color Border = Color.FromArgb(36, 42, 62);
+        private static Color Bg => ThemeService.D(ThemeService.Current.Panel);
+        private static Color Border => ThemeService.D(ThemeService.Current.Line);
         public override Color ToolStripDropDownBackground => Bg;
         public override Color MenuBorder => Border;
-        public override Color MenuItemBorder => Color.FromArgb(133, 118, 255);
-        public override Color MenuItemSelected => Color.FromArgb(42, 48, 74);
+        public override Color MenuItemBorder => ThemeService.D(ThemeService.Current.Accent);
+        public override Color MenuItemSelected => ThemeService.D(ThemeService.Mix(ThemeService.Current.Panel, ThemeService.Current.Accent, 0.22));
         public override Color ImageMarginGradientBegin => Bg;
         public override Color ImageMarginGradientMiddle => Bg;
         public override Color ImageMarginGradientEnd => Bg;

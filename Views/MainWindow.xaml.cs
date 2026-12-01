@@ -852,6 +852,55 @@ public partial class MainWindow : Window
         _s.CloseToTray = ChkCloseTray.IsChecked == true;
     }
 
+    private void RenderThemes()
+    {
+        ThemePanel.Children.Clear();
+        foreach (var t in ThemeService.All)
+        {
+            bool selected = t.Id == ThemeService.Current.Id;
+            var dot = new Border
+            {
+                Width = 30,
+                Height = 30,
+                CornerRadius = new CornerRadius(9),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Background = ThemeService.Linear(ThemeService.C(t.Grad1), ThemeService.C(t.Grad2), new Point(1, 1))
+            };
+            var name = new TextBlock
+            {
+                Text = Loc.T(t.NameEs, t.NameEn),
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 9, 0, 0),
+                Foreground = new SolidColorBrush(ThemeService.C(t.Fg))
+            };
+            var tile = new Border
+            {
+                Width = 112,
+                Margin = new Thickness(0, 0, 10, 10),
+                Padding = new Thickness(11),
+                CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(2),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                Background = new SolidColorBrush(ThemeService.C(t.Bg)),
+                BorderBrush = new SolidColorBrush(ThemeService.C(selected ? t.Accent : t.Line)),
+                Child = new StackPanel { Children = { dot, name } }
+            };
+            string id = t.Id;
+            tile.MouseLeftButtonUp += (_, _) => SetTheme(id);
+            ThemePanel.Children.Add(tile);
+        }
+    }
+
+    private void SetTheme(string id)
+    {
+        if (!_ready || id == ThemeService.Current.Id) return;
+        _s.Theme = id;
+        SettingsService.Save(_s);
+        ThemeService.Apply(id);   // la interfaz y la bandeja se repintan al instante
+        RenderThemes();
+    }
+
     private void OnLanguageChanged(object sender, RoutedEventArgs e)
     {
         if (!_ready) return;
@@ -1006,6 +1055,9 @@ public partial class MainWindow : Window
         TxtGeneralSub.Text = Loc.T(
             "LiveWall sigue funcionando en segundo plano desde el icono de la bandeja del sistema.",
             "LiveWall keeps running in the background from the system tray icon.");
+        TxtThemeTitle.Text = Loc.T("Tema de color", "Color theme");
+        TxtThemeHint.Text = Loc.T("Cambia los colores de la aplicación y del icono de la bandeja.", "Changes the app colors and the tray icon.");
+        RenderThemes();
         TxtLangTitle.Text = Loc.T("Idioma", "Language");
         TxtLangHint.Text = Loc.T("Elige el idioma de la interfaz.", "Choose the interface language.");
         TxtStartupTitle.Text = Loc.T("Iniciar con Windows", "Start with Windows");
@@ -1385,13 +1437,13 @@ public partial class MainWindow : Window
         var list = new StackPanel();
         var box = new Border
         {
-            Background = (Brush)FindResource("Panel"),
-            BorderBrush = (Brush)FindResource("Line"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(6),
             Child = new ScrollViewer { MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = list }
         };
+        box.SetResourceReference(Border.BackgroundProperty, "Panel");
+        box.SetResourceReference(Border.BorderBrushProperty, "Line");
         var popup = new System.Windows.Controls.Primitives.Popup
         {
             PlacementTarget = pick,
@@ -1437,14 +1489,15 @@ public partial class MainWindow : Window
         Grid.SetColumn(del, 3);
         grid.Children.Add(del);
 
-        return new Border
+        var row = new Border
         {
-            Background = (Brush)FindResource("Inset"),
             CornerRadius = new CornerRadius(11),
             Padding = new Thickness(10, 8, 10, 8),
             Margin = new Thickness(0, 0, 0, 8),
             Child = grid
         };
+        row.SetResourceReference(Border.BackgroundProperty, "Inset");
+        return row;
     }
 
     // ------------------------------------------------------------------ Organizador de monitores
@@ -1520,11 +1573,11 @@ public partial class MainWindow : Window
                 Height = h,
                 CornerRadius = new CornerRadius(6),
                 BorderThickness = new Thickness(1.5),
-                BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(133, 118, 255)),
-                Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(27, 32, 54)),
                 Cursor = System.Windows.Input.Cursors.SizeAll,
                 Child = label
             };
+            box.SetResourceReference(Border.BorderBrushProperty, "Accent");
+            box.SetResourceReference(Border.BackgroundProperty, "Chip");
 
             Canvas.SetLeft(box, left);
             Canvas.SetTop(box, top);

@@ -5,7 +5,7 @@
         Title="LiveWall" Width="1080" Height="720"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource Bg}" Foreground="{StaticResource Fg}"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
         AllowDrop="True" Drop="Window_Drop" DragEnter="Window_DragEnter" DragLeave="Window_DragLeave"
         Loaded="Window_Loaded" UseLayoutRounding="True" SnapsToDevicePixels="True">
@@ -35,24 +35,12 @@
                     </BeginStoryboard>
                 </EventTrigger>
             </Canvas.Triggers>
-            <Ellipse Width="640" Height="640" Canvas.Left="300" Canvas.Top="-330">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="#307B6CFF" Offset="0"/>
-                        <GradientStop Color="#007B6CFF" Offset="1"/>
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
+            <Ellipse Width="640" Height="640" Canvas.Left="300" Canvas.Top="-330" Fill="{DynamicResource BlobA}">
                 <Ellipse.RenderTransform>
                     <TranslateTransform x:Name="BlobAMove"/>
                 </Ellipse.RenderTransform>
             </Ellipse>
-            <Ellipse Width="560" Height="560" Canvas.Left="-200" Canvas.Top="420">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="#22FF6BC6" Offset="0"/>
-                        <GradientStop Color="#00FF6BC6" Offset="1"/>
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
+            <Ellipse Width="560" Height="560" Canvas.Left="-200" Canvas.Top="420" Fill="{DynamicResource BlobB}">
                 <Ellipse.RenderTransform>
                     <TranslateTransform x:Name="BlobBMove"/>
                 </Ellipse.RenderTransform>
@@ -60,7 +48,7 @@
         </Canvas>
 
         <!-- ============ Barra lateral ============ -->
-        <Border x:Name="Sidebar" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}"
+        <Border x:Name="Sidebar" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}"
                 BorderThickness="0,0,1,0" Padding="16,0,16,20">
             <Grid>
                 <Grid.RowDefinitions>
@@ -71,10 +59,7 @@
 
                 <!-- Marca -->
                 <StackPanel Orientation="Horizontal" Margin="6,34,0,32">
-                    <Border Width="42" Height="42" CornerRadius="13" Background="{StaticResource AccentGrad}">
-                        <Border.Effect>
-                            <DropShadowEffect Color="#7B6CFF" BlurRadius="20" ShadowDepth="0" Opacity="0.55"/>
-                        </Border.Effect>
+                    <Border Width="42" Height="42" CornerRadius="13" Background="{DynamicResource AccentGrad}" Effect="{DynamicResource GlowLogo}">
                         <Viewbox Width="22" Height="22">
                             <Path Data="{StaticResource IcoPlay}" Width="24" Height="24" Stretch="None"
                                   Fill="White" Stroke="White" StrokeThickness="2" StrokeLineJoin="Round"/>
@@ -83,7 +68,7 @@
                     <StackPanel Margin="13,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="LiveWall" FontFamily="Segoe UI Variable Display, Segoe UI"
                                    FontSize="20" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtAppSub" Text="Fondos animados" Foreground="{StaticResource FgDim}" FontSize="11.5"/>
+                        <TextBlock x:Name="TxtAppSub" Text="Fondos animados" Foreground="{DynamicResource FgDim}" FontSize="11.5"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -93,16 +78,9 @@
                         <Grid.RenderTransform>
                             <TranslateTransform x:Name="NavIndicatorMove" Y="0"/>
                         </Grid.RenderTransform>
-                        <Border CornerRadius="11" BorderThickness="1" BorderBrush="#2E8576FF">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#308576FF" Offset="0"/>
-                                    <GradientStop Color="#128576FF" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                        </Border>
+                        <Border CornerRadius="11" BorderThickness="1" BorderBrush="{DynamicResource AccentEdge}" Background="{DynamicResource AccentTint}"/>
                         <Border Width="3" Height="18" CornerRadius="2" HorizontalAlignment="Left"
-                                Margin="-1,0,0,0" Background="{StaticResource AccentGrad}"/>
+                                Margin="-1,0,0,0" Background="{DynamicResource AccentGrad}"/>
                     </Grid>
 
                     <StackPanel>
@@ -146,7 +124,7 @@
                 </Grid>
 
                 <!-- Estado -->
-                <Border Grid.Row="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+                <Border Grid.Row="2" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}"
                         BorderThickness="1" CornerRadius="14" Padding="14">
                     <StackPanel>
                         <Grid Margin="0,0,0,12">
@@ -179,7 +157,7 @@
                                 </Ellipse>
                             </Grid>
                             <StackPanel Grid.Column="1">
-                                <TextBlock x:Name="TxtStatusHeader" Text="ESTADO" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource FgDim}"/>
+                                <TextBlock x:Name="TxtStatusHeader" Text="ESTADO" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource FgDim}"/>
                                 <TextBlock x:Name="TxtStatus" Text="Sin fondo animado" TextWrapping="Wrap" Margin="0,2,0,0"
                                            FontWeight="SemiBold"/>
                             </StackPanel>
@@ -234,7 +212,7 @@
                              PreviewMouseLeftButtonDown="LibraryList_PreviewMouseLeftButtonDown"
                              PreviewMouseLeftButtonUp="LibraryList_PreviewMouseLeftButtonUp"
                              PreviewKeyDown="LibraryList_PreviewKeyDown"
-                             Foreground="{StaticResource Fg}"
+                             Foreground="{DynamicResource Fg}"
                              ItemContainerStyle="{StaticResource LibItem}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              SelectionChanged="LibraryList_SelectionChanged"
@@ -246,15 +224,15 @@
                         </ListBox.ItemsPanel>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border x:Name="Card" Width="226" CornerRadius="13" Background="{StaticResource Panel}"
+                                <Border x:Name="Card" Width="226" CornerRadius="13" Background="{DynamicResource Panel}"
                                         MouseEnter="Tile_MouseEnter" MouseLeave="Tile_MouseLeave">
                                     <Border.Style>
                                         <Style TargetType="Border">
-                                            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
                                             <Setter Property="BorderThickness" Value="1"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsChecked}" Value="True">
-                                                    <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -340,8 +318,8 @@
                                                         </Border>
                                                         <ControlTemplate.Triggers>
                                                             <Trigger Property="IsChecked" Value="True">
-                                                                <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent}"/>
-                                                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent}"/>
+                                                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                                                                 <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
                                                             </Trigger>
                                                         </ControlTemplate.Triggers>
@@ -352,7 +330,7 @@
                                         <StackPanel Margin="14,10,14,12">
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Text="{Binding Folder}" FontSize="11" Margin="0,2,0,0"
-                                                       Foreground="{StaticResource FgDim}" TextTrimming="CharacterEllipsis"/>
+                                                       Foreground="{DynamicResource FgDim}" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
@@ -387,11 +365,11 @@
 
                     <!-- Estado vacío -->
                     <Grid x:Name="EmptyState" Visibility="Collapsed" Margin="0,4,10,14">
-                        <Rectangle RadiusX="18" RadiusY="18" Stroke="#303753" StrokeThickness="1.5"
+                        <Rectangle RadiusX="18" RadiusY="18" Stroke="{DynamicResource Dash}" StrokeThickness="1.5"
                                    StrokeDashArray="4 4" Fill="#0AFFFFFF"/>
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                             <Border Width="72" Height="72" CornerRadius="22" HorizontalAlignment="Center"
-                                    Background="#1B2036" TextElement.Foreground="{StaticResource AccentSoft}">
+                                    Background="{DynamicResource Chip}" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Border.RenderTransform>
                                     <TranslateTransform x:Name="EmptyFloat"/>
                                 </Border.RenderTransform>
@@ -414,7 +392,7 @@
                             <TextBlock x:Name="TxtEmptyTitle" Text="Arrastra aquí tus vídeos" FontSize="17" FontWeight="SemiBold"
                                        HorizontalAlignment="Center" Margin="0,18,0,4"/>
                             <TextBlock x:Name="TxtEmptySub" Text="MP4, MKV, WebM, MOV, AVI… Recomendado: MP4 (H.264)."
-                                       Foreground="{StaticResource FgDim}" HorizontalAlignment="Center" Margin="0,0,0,18"/>
+                                       Foreground="{DynamicResource FgDim}" HorizontalAlignment="Center" Margin="0,0,0,18"/>
                             <Button x:Name="BtnEmptyChoose" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"
                                     Padding="20,10" Content="Elegir vídeos…" Click="AddVideos_Click"/>
                         </StackPanel>
@@ -477,8 +455,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoClock}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -496,15 +474,15 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoSliders}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtSchedModeTitle" Style="{StaticResource RowTitle}" Text="Modo"/>
                                 <TextBlock x:Name="TxtSchedModeHint" Style="{StaticResource Hint}" Text="Franjas: a horas exactas. Rotación: cada cierto tiempo, en orden aleatorio."/>
                             </StackPanel>
-                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                            <Border Grid.Column="2" Background="{DynamicResource Inset}" CornerRadius="11" Padding="1">
                                 <StackPanel x:Name="SegSchedMode" Orientation="Horizontal">
                                     <RadioButton x:Name="RbSchedSlots" Style="{StaticResource SegButton}" Tag="Slots" Content="Franjas horarias" Click="OnScheduleMode"/>
                                     <RadioButton x:Name="RbSchedRot" Style="{StaticResource SegButton}" Tag="Rotation" Content="Rotación aleatoria" Click="OnScheduleMode"/>
@@ -538,7 +516,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                                <Border Background="{DynamicResource Inset}" CornerRadius="11" Padding="1">
                                     <StackPanel x:Name="SegRotHours" Orientation="Horizontal">
                                         <RadioButton Style="{StaticResource SegButton}" Tag="1" Content="1 h" Click="RotPreset_Click"/>
                                         <RadioButton Style="{StaticResource SegButton}" Tag="2" Content="2 h" Click="RotPreset_Click"/>
@@ -559,7 +537,7 @@
                                     <TextBlock x:Name="TxtPoolTitle" Style="{StaticResource RowTitle}" Text="Vídeos de la rotación"/>
                                     <TextBlock x:Name="TxtPoolHint" Style="{StaticResource Hint}" Text="Toda la biblioteca, o solo los que marques."/>
                                 </StackPanel>
-                                <Border Grid.Column="1" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                                <Border Grid.Column="1" Background="{DynamicResource Inset}" CornerRadius="11" Padding="1">
                                     <StackPanel x:Name="SegRotPool" Orientation="Horizontal">
                                         <RadioButton x:Name="RbPoolAll" Style="{StaticResource SegButton}" Tag="All" Content="Toda la biblioteca" Click="RotPool_Click"/>
                                         <RadioButton x:Name="RbPoolPick" Style="{StaticResource SegButton}" Tag="Pick" Content="Elegir vídeos" Click="RotPool_Click"/>
@@ -573,7 +551,7 @@
                                 </StackPanel>
                                 <WrapPanel x:Name="PoolPanel"/>
                             </StackPanel>
-                            <TextBlock x:Name="TxtRotNote" Style="{StaticResource Hint}" Margin="2,10,0,0" Foreground="{StaticResource AccentSoft}"/>
+                            <TextBlock x:Name="TxtRotNote" Style="{StaticResource Hint}" Margin="2,10,0,0" Foreground="{DynamicResource AccentSoft}"/>
                         </StackPanel>
                     </ContentControl>
 
@@ -595,7 +573,7 @@
                             <StackPanel x:Name="SlotsPanel"/>
                             <TextBlock x:Name="EmptySlots" Style="{StaticResource Hint}" Margin="2,2,0,0"
                                        Text="Todavía no hay franjas. Pulsa «Día y noche» para empezar con dos (07:00 y 20:00) o añade las tuyas."/>
-                            <TextBlock x:Name="TxtSchedNote" Style="{StaticResource Hint}" Margin="2,10,0,0" Foreground="{StaticResource AccentSoft}"/>
+                            <TextBlock x:Name="TxtSchedNote" Style="{StaticResource Hint}" Margin="2,10,0,0" Foreground="{DynamicResource AccentSoft}"/>
                         </StackPanel>
                     </ContentControl>
                 </StackPanel>
@@ -617,8 +595,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoVolume}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -636,8 +614,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoVolume}"/></Viewbox>
                             </Border>
                             <TextBlock x:Name="TxtVolTitle" Grid.Column="1" Style="{StaticResource RowTitle}" Text="Volumen" VerticalAlignment="Center"/>
@@ -645,7 +623,7 @@
                                 <Slider x:Name="SldVolume" Style="{StaticResource Sld}" Width="220"
                                         Minimum="0" Maximum="1" ValueChanged="OnSliderChanged"/>
                                 <TextBlock x:Name="TxtVolume" Width="58" TextAlignment="Right" VerticalAlignment="Center"
-                                           FontWeight="SemiBold" Foreground="{StaticResource AccentSoft}"/>
+                                           FontWeight="SemiBold" Foreground="{DynamicResource AccentSoft}"/>
                             </StackPanel>
                         </Grid>
                     </ContentControl>
@@ -657,8 +635,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoSpeed}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -670,7 +648,7 @@
                                         Minimum="0.25" Maximum="2" TickFrequency="0.25" IsSnapToTickEnabled="True"
                                         ValueChanged="OnSliderChanged"/>
                                 <TextBlock x:Name="TxtSpeed" Width="58" TextAlignment="Right" VerticalAlignment="Center"
-                                           FontWeight="SemiBold" Foreground="{StaticResource AccentSoft}"/>
+                                           FontWeight="SemiBold" Foreground="{DynamicResource AccentSoft}"/>
                             </StackPanel>
                         </Grid>
                     </ContentControl>
@@ -682,15 +660,15 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFit}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtFitTitle" Style="{StaticResource RowTitle}" Text="Ajuste de imagen"/>
                                 <TextBlock x:Name="TxtFitHint" Style="{StaticResource Hint}" Text="Rellenar recorta los bordes; Ajustar deja franjas negras."/>
                             </StackPanel>
-                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                            <Border Grid.Column="2" Background="{DynamicResource Inset}" CornerRadius="11" Padding="1">
                                 <StackPanel x:Name="SegFit" Orientation="Horizontal">
                                     <RadioButton x:Name="RbFitFill" Style="{StaticResource SegButton}" Tag="Fill" Content="Rellenar" Click="OnChanged"/>
                                     <RadioButton x:Name="RbFitFit" Style="{StaticResource SegButton}" Tag="Fit" Content="Ajustar" Click="OnChanged"/>
@@ -708,15 +686,15 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMonitor}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtMonTitle" Style="{StaticResource RowTitle}" Text="Monitores"/>
                                 <TextBlock x:Name="TxtMonHint" Style="{StaticResource Hint}" Text="«Extender» continúa el vídeo por todos los monitores; un solo monitor consume menos."/>
                             </StackPanel>
-                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                            <Border Grid.Column="2" Background="{DynamicResource Inset}" CornerRadius="11" Padding="1">
                                 <StackPanel x:Name="SegMonitors" Orientation="Horizontal">
                                     <RadioButton x:Name="RbMonAll" Style="{StaticResource SegButton}" Tag="All" Content="Todos" Click="OnChanged"/>
                                     <RadioButton x:Name="RbMonSpan" Style="{StaticResource SegButton}" Tag="Span" Content="Extender" Click="OnChanged"/>
@@ -739,7 +717,7 @@
                                 </StackPanel>
                                 <Button x:Name="BtnMonReset" Grid.Column="1" Content="Restablecer" Style="{StaticResource Btn}" Click="ResetMonitorLayout_Click"/>
                             </Grid>
-                            <Border Background="{StaticResource Inset}" CornerRadius="11" Padding="8">
+                            <Border Background="{DynamicResource Inset}" CornerRadius="11" Padding="8">
                                 <Canvas x:Name="MonitorCanvas" Height="150" ClipToBounds="True"/>
                             </Border>
                         </StackPanel>
@@ -763,15 +741,15 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFps}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtFpsTitle" Style="{StaticResource RowTitle}" Text="Límite de FPS del vídeo"/>
                                 <TextBlock x:Name="TxtFpsHint" Style="{StaticResource Hint}" Text="Reduce los fotogramas por segundo del vídeo para gastar menos CPU y GPU. Solo baja: si el vídeo ya va a menos FPS que el límite, no se toca. Al cambiarlo, el vídeo se reinicia."/>
                             </StackPanel>
-                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1" VerticalAlignment="Center">
+                            <Border Grid.Column="2" Background="{DynamicResource Inset}" CornerRadius="11" Padding="1" VerticalAlignment="Center">
                                 <StackPanel x:Name="SegFps" Orientation="Horizontal">
                                     <RadioButton x:Name="RbFpsUnlimited" Style="{StaticResource SegButton}" Tag="0" Content="Sin límite" Click="OnChanged"/>
                                     <RadioButton Style="{StaticResource SegButton}" Tag="60" Content="60" Click="OnChanged"/>
@@ -788,8 +766,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMonitor}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -807,15 +785,15 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPrio}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtPrioTitle" Style="{StaticResource RowTitle}" Text="Prioridad del proceso"/>
                                 <TextBlock x:Name="TxtPrioHint" Style="{StaticResource Hint}" Text="Baja evita que el fondo compita con tus juegos y programas."/>
                             </StackPanel>
-                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                            <Border Grid.Column="2" Background="{DynamicResource Inset}" CornerRadius="11" Padding="1">
                                 <StackPanel x:Name="SegPriority" Orientation="Horizontal">
                                     <RadioButton x:Name="RbPrioNormal" Style="{StaticResource SegButton}" Tag="Normal" Content="Normal" Click="OnChanged"/>
                                     <RadioButton x:Name="RbPrioLow" Style="{StaticResource SegButton}" Tag="BelowNormal" Content="Baja" Click="OnChanged"/>
@@ -832,15 +810,15 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoClock}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtIntervalTitle" Style="{StaticResource RowTitle}" Text="Frecuencia de comprobación"/>
                                 <TextBlock x:Name="TxtIntervalHint" Style="{StaticResource Hint}" Text="Cada cuánto se revisa si hay ventanas tapando el fondo."/>
                             </StackPanel>
-                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                            <Border Grid.Column="2" Background="{DynamicResource Inset}" CornerRadius="11" Padding="1">
                                 <StackPanel x:Name="SegInterval" Orientation="Horizontal">
                                     <RadioButton x:Name="RbInt500" Style="{StaticResource SegButton}" Tag="500" Content="0,5 s" Click="OnChanged"/>
                                     <RadioButton Style="{StaticResource SegButton}" Tag="1000" Content="1 s" Click="OnChanged"/>
@@ -869,8 +847,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMaximize}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -888,8 +866,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFullscreen}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -907,8 +885,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoBattery}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -926,8 +904,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoBolt}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -945,8 +923,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoLock}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -962,8 +940,8 @@
                                 <ColumnDefinition Width="54"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Top"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Top"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoBan}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1">
@@ -987,21 +965,41 @@
                     </StackPanel>
 
                     <ContentControl Style="{StaticResource Card}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="54"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                        HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
+                                    <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFit}"/></Viewbox>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtThemeTitle" Style="{StaticResource RowTitle}" Text="Tema de color"/>
+                                    <TextBlock x:Name="TxtThemeHint" Style="{StaticResource Hint}" Text="Cambia los colores de la aplicación y del icono de la bandeja."/>
+                                </StackPanel>
+                            </Grid>
+                            <WrapPanel x:Name="ThemePanel"/>
+                        </StackPanel>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="54"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoSliders}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock x:Name="TxtLangTitle" Style="{StaticResource RowTitle}" Text="Idioma"/>
                                 <TextBlock x:Name="TxtLangHint" Style="{StaticResource Hint}" Text="Elige el idioma de la interfaz."/>
                             </StackPanel>
-                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                            <Border Grid.Column="2" Background="{DynamicResource Inset}" CornerRadius="11" Padding="1">
                                 <StackPanel x:Name="SegLanguage" Orientation="Horizontal">
                                     <RadioButton Style="{StaticResource SegButton}" Tag="es" Content="Español" Click="OnLanguageChanged"/>
                                     <RadioButton Style="{StaticResource SegButton}" Tag="en" Content="English" Click="OnLanguageChanged"/>
@@ -1017,8 +1015,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPower}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -1035,8 +1033,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMin}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -1054,8 +1052,8 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
-                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Chip}" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoTray}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -1099,14 +1097,11 @@
         <!-- ============ Aviso al arrastrar archivos ============ -->
         <Grid x:Name="DropOverlay" Grid.ColumnSpan="2" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False">
             <Border Background="#E60B0D14"/>
-            <Rectangle Margin="28" RadiusX="22" RadiusY="22" Stroke="#8576FF" StrokeThickness="2" StrokeDashArray="5 4"
-                       Fill="#168576FF"/>
+            <Rectangle Margin="28" RadiusX="22" RadiusY="22" Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeDashArray="5 4"
+                       Fill="{DynamicResource AccentFaint}"/>
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <Border Width="84" Height="84" CornerRadius="26" Background="{StaticResource AccentGrad}" HorizontalAlignment="Center"
-                        TextElement.Foreground="White">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#7B6CFF" BlurRadius="30" ShadowDepth="0" Opacity="0.6"/>
-                    </Border.Effect>
+                <Border Width="84" Height="84" CornerRadius="26" Background="{DynamicResource AccentGrad}" HorizontalAlignment="Center"
+                        TextElement.Foreground="White" Effect="{DynamicResource GlowBig}">
                     <Viewbox Width="40" Height="40"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoDownload}"/></Viewbox>
                 </Border>
                 <TextBlock x:Name="TxtDropHint" Text="Suelta para añadir a tu biblioteca" FontSize="21" FontWeight="SemiBold"

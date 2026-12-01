@@ -87,4 +87,7 @@ public class AppSettings
     public bool StartMinimized { get; set; } = true;
     public bool CloseToTray { get; set; } = true;
     public EmbedMode Embed { get; set; } = EmbedMode.Auto;
+
+    /// <summary>Tema de color: violet, ocean, forest, sunset, midnight.</summary>
+    public string Theme { get; set; } = "violet";
 }
