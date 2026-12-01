@@ -1018,6 +1018,41 @@ public sealed class WallpaperManager : IDisposable
     /// El vídeo ya no está en su ruta. Si la carpeta o unidad existe, el archivo se borró o se movió y se quita
     /// de la biblioteca. Si la unidad no está disponible (USB, red) se conserva por si vuelve a conectarse.
     /// </summary>
+    /// <summary>
+    /// Un vídeo ha salido de la biblioteca: se quita de la programación y se borra todo rastro suyo en disco
+    /// (miniatura, copias optimizadas, datos de FPS/resolución). Llamar después de quitarlo de la biblioteca.
+    /// </summary>
+    public void ForgetVideo(string path)
+    {
+        bool changed = _s.RotationQueue.RemoveAll(v => string.Equals(v, path, StringComparison.OrdinalIgnoreCase)) > 0;
+        foreach (var slot in _s.Schedule.Where(x => string.Equals(x.Video, path, StringComparison.OrdinalIgnoreCase)))
+        {
+            slot.Video = null;
+            changed = true;
+        }
+        if (changed) SettingsService.Save(_s);
+
+        if (_optimizeKey != null && _optimizeKey.StartsWith(path + "|", StringComparison.OrdinalIgnoreCase))
+            CancelOptimize();
+
+        var library = _s.Library.ToList();
+        string? current = _s.CurrentVideo;
+        System.Threading.Tasks.Task.Run(() =>
+        {
+            MediaCache.Purge(path);
+            MediaCache.SweepOrphans(library, current);
+            Logger.Write($"Se han borrado los datos guardados de «{Path.GetFileName(path)}» (miniatura, copias y datos del vídeo).");
+        });
+    }
+
+    /// <summary>Al arrancar: borra restos de vídeos que ya no están en la biblioteca.</summary>
+    public void SweepCaches()
+    {
+        var library = _s.Library.ToList();
+        string? current = _s.CurrentVideo;
+        System.Threading.Tasks.Task.Run(() => MediaCache.SweepOrphans(library, current));
+    }
+
     private void HandleMissingVideo(string path)
     {
         bool driveAvailable = true;
@@ -1043,6 +1078,7 @@ public sealed class WallpaperManager : IDisposable
         if (string.Equals(_s.CurrentVideo, path, StringComparison.OrdinalIgnoreCase))
             _s.CurrentVideo = null;
         SettingsService.Save(_s);
+        ForgetVideo(path);
 
         Fail($"«{name}» ya no existe en su ubicación, así que se ha quitado de la biblioteca.");
         LibraryChanged?.Invoke();

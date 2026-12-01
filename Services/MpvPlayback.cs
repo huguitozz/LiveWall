@@ -155,6 +155,43 @@ public sealed class MpvPlayback : IPlayback
         }
     }
 
+    private static bool KeyPathEquals(string key, string path)
+    {
+        int i = key.LastIndexOf('|');
+        return string.Equals(i >= 0 ? key[..i] : key, path, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Olvida los datos de FPS/resolución de ese archivo (en memoria y en video-info.json).</summary>
+    public static void PurgeInfo(string path) => RemoveInfo(k => KeyPathEquals(k, path));
+
+    /// <summary>Olvida los datos de archivos que ya no están en la biblioteca ni son copias existentes.</summary>
+    public static void SweepInfo(IEnumerable<string> keepPaths, Func<string, bool> isLiveCopy)
+    {
+        var keep = new HashSet<string>(keepPaths, StringComparer.OrdinalIgnoreCase);
+        RemoveInfo(k =>
+        {
+            int i = k.LastIndexOf('|');
+            string p = i >= 0 ? k[..i] : k;
+            return !keep.Contains(p) && !isLiveCopy(p);
+        });
+    }
+
+    private static void RemoveInfo(Func<string, bool> match)
+    {
+        foreach (var k in InfoCache.Keys.Where(match).ToList())
+            InfoCache.TryRemove(k, out _);
+
+        lock (DiskGate)
+        {
+            _disk ??= ReadDisk();
+            var rm = _disk.Keys.Where(match).ToList();
+            if (rm.Count == 0) return;
+            foreach (var k in rm) _disk.Remove(k);
+            try { File.WriteAllText(DiskFile, JsonSerializer.Serialize(_disk)); }
+            catch (Exception ex) { Logger.Write("mpv: no se pudo actualizar la caché de datos del vídeo: " + ex.Message); }
+        }
+    }
+
     private static void StoreDisk(string key, SourceInfo info)
     {
         lock (DiskGate)

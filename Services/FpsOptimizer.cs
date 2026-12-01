@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -26,19 +27,52 @@ internal static class FpsOptimizer
     private static readonly string Dir = Path.Combine(SettingsService.Dir, "cache");
     private const int MaxCachedFiles = 8;
 
-    private static string CachePath(string video, CopyProfile profile)
+    private static string CachePath(string video, CopyProfile profile) =>
+        Path.Combine(Dir, MediaCache.Hash(video) + $"-{profile.Tag}.mp4");
+
+    public static bool IsCacheFile(string path)
     {
-        string key = video;
         try
         {
-            var fi = new FileInfo(video);
-            key += "|" + fi.LastWriteTimeUtc.Ticks + "|" + fi.Length;
+            return path.StartsWith(Dir, StringComparison.OrdinalIgnoreCase) && File.Exists(path);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Borra todas las copias de ese vídeo (de cualquier perfil) y sus datos de FPS/resolución.</summary>
+    public static void Purge(string video)
+    {
+        try
+        {
+            if (!Directory.Exists(Dir)) return;
+            string prefix = MediaCache.Hash(video) + "-";
+            foreach (var f in Directory.GetFiles(Dir, prefix + "*"))
+            {
+                MediaCache.DeleteFile(f);
+                MpvPlayback.PurgeInfo(f);
+            }
         }
         catch { }
+    }
 
-        using var sha = SHA1.Create();
-        var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(key));
-        return Path.Combine(Dir, Convert.ToHexString(hash, 0, 10) + $"-{profile.Tag}.mp4");
+    /// <summary>Borra las copias que no corresponden a ningún vídeo de la biblioteca (no toca las que se están creando).</summary>
+    public static void Sweep(HashSet<string> keep)
+    {
+        try
+        {
+            if (!Directory.Exists(Dir)) return;
+            foreach (var f in Directory.GetFiles(Dir))
+            {
+                string name = Path.GetFileName(f);
+                if (name.Contains(".part", StringComparison.OrdinalIgnoreCase)) continue;
+                int dash = name.IndexOf('-');
+                string hash = dash > 0 ? name[..dash] : name;
+                if (keep.Contains(hash)) continue;
+                MediaCache.DeleteFile(f);
+                MpvPlayback.PurgeInfo(f);
+            }
+        }
+        catch { }
     }
 
     /// <summary>Copia ya preparada para este vídeo y este límite, si existe.</summary>

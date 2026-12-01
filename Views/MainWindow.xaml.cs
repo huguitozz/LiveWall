@@ -524,6 +524,7 @@ public partial class MainWindow : Window
         else
             SettingsService.Save(_s);
 
+        _m.ForgetVideo(entry.FullPath);   // borra miniatura, copias optimizadas y datos del vídeo
         RefreshLibrary();
     }
 

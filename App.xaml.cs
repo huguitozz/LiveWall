@@ -99,6 +99,7 @@ public partial class App : Application
 
         Manager.CheckSchedule(force: true); // si hay programación, pone el vídeo que toca a esta hora
         Manager.Rebuild(); // arranca el vídeo guardado, si lo hay
+        Manager.SweepCaches(); // borra restos de vídeos que ya no están en la biblioteca
     }
 
     public void ShowMain()

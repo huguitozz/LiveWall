@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -19,19 +20,24 @@ internal static class ThumbnailService
     private static readonly string Dir = Path.Combine(SettingsService.Dir, "thumbs");
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
-    private static string CachePath(string video)
+    private static string CachePath(string video) => Path.Combine(Dir, MediaCache.Hash(video) + ".jpg");
+
+    /// <summary>Borra la miniatura de ese vídeo.</summary>
+    public static void Purge(string video)
     {
-        string key = video;
+        try { MediaCache.DeleteFile(CachePath(video)); } catch { }
+    }
+
+    /// <summary>Borra las miniaturas que no corresponden a ningún vídeo de la biblioteca.</summary>
+    public static void Sweep(HashSet<string> keep)
+    {
         try
         {
-            var fi = new FileInfo(video);
-            key += "|" + fi.LastWriteTimeUtc.Ticks + "|" + fi.Length;
+            if (!Directory.Exists(Dir)) return;
+            foreach (var f in Directory.GetFiles(Dir, "*.jpg"))
+                if (!keep.Contains(Path.GetFileNameWithoutExtension(f))) MediaCache.DeleteFile(f);
         }
         catch { }
-
-        using var sha = SHA1.Create();
-        var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(key));
-        return Path.Combine(Dir, Convert.ToHexString(hash, 0, 10) + ".jpg");
     }
 
     /// <summary>Miniatura ya generada (lectura rápida de disco), o null.</summary>
