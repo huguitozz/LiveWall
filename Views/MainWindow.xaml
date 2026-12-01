@@ -525,7 +525,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock x:Name="TxtRotEveryTitle" Style="{StaticResource RowTitle}" Text="Cambiar cada"/>
-                                    <TextBlock x:Name="TxtRotEveryHint" Style="{StaticResource Hint}" Text="Usa todos los vídeos de la biblioteca. No se repite ninguno hasta que han salido todos."/>
+                                    <TextBlock x:Name="TxtRotEveryHint" Style="{StaticResource Hint}" Text="No se repite ninguno hasta que han salido todos los vídeos del grupo."/>
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="−" Tag="-1" Style="{StaticResource Btn}" Padding="14,6" FontSize="16" Click="RotStep_Click"/>
                                 <TextBlock x:Name="TxtRotHours" Grid.Column="2" Style="{StaticResource RowTitle}" Width="52"
@@ -550,6 +550,29 @@
                                 </Border>
                                 <Button x:Name="BtnRotateNow" Grid.Column="1" Content="Cambiar ahora" Style="{StaticResource Btn}" HorizontalAlignment="Right" Click="RotateNow_Click"/>
                             </Grid>
+                            <Grid Margin="0,16,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtPoolTitle" Style="{StaticResource RowTitle}" Text="Vídeos de la rotación"/>
+                                    <TextBlock x:Name="TxtPoolHint" Style="{StaticResource Hint}" Text="Toda la biblioteca, o solo los que marques."/>
+                                </StackPanel>
+                                <Border Grid.Column="1" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                                    <StackPanel x:Name="SegRotPool" Orientation="Horizontal">
+                                        <RadioButton x:Name="RbPoolAll" Style="{StaticResource SegButton}" Tag="All" Content="Toda la biblioteca" Click="RotPool_Click"/>
+                                        <RadioButton x:Name="RbPoolPick" Style="{StaticResource SegButton}" Tag="Pick" Content="Elegir vídeos" Click="RotPool_Click"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                            <StackPanel x:Name="PoolBox" Visibility="Collapsed" Margin="0,12,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <Button x:Name="BtnPoolAll" Style="{StaticResource Btn}" Padding="12,5" Content="Marcar todos" Click="PoolAll_Click"/>
+                                    <Button x:Name="BtnPoolNone" Style="{StaticResource Btn}" Padding="12,5" Margin="8,0,0,0" Content="Quitar todos" Click="PoolNone_Click"/>
+                                </StackPanel>
+                                <WrapPanel x:Name="PoolPanel"/>
+                            </StackPanel>
                             <TextBlock x:Name="TxtRotNote" Style="{StaticResource Hint}" Margin="2,10,0,0" Foreground="{StaticResource AccentSoft}"/>
                         </StackPanel>
                     </ContentControl>

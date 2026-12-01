@@ -56,6 +56,9 @@ public class AppSettings
     public double RotationHours { get; set; } = 3;
     /// <summary>Vídeos que aún no han salido en el ciclo actual (no se repite ninguno hasta que salen todos).</summary>
     public List<string> RotationQueue { get; set; } = new();
+    /// <summary>false = la rotación usa toda la biblioteca; true = solo los vídeos de <see cref="RotationPool"/>.</summary>
+    public bool RotationUsePool { get; set; } = false;
+    public List<string> RotationPool { get; set; } = new();
     public System.DateTime RotationNextChange { get; set; } = System.DateTime.MinValue;
 
     // Rendimiento

@@ -244,7 +244,13 @@ public sealed class WallpaperManager : IDisposable
     private void Rotate(int steps, DateTime nextChange)
     {
         var library = _s.Library.Where(File.Exists).ToList();
-        if (library.Count == 0) return;
+        if (_s.RotationUsePool)
+            library = library.Where(v => _s.RotationPool.Contains(v, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (library.Count == 0)
+        {
+            Logger.Write("Rotación: no hay vídeos elegidos para rotar.");
+            return;
+        }
 
         _s.RotationNextChange = nextChange;
 
@@ -1039,6 +1045,7 @@ public sealed class WallpaperManager : IDisposable
     public void ForgetVideo(string path)
     {
         bool changed = _s.RotationQueue.RemoveAll(v => string.Equals(v, path, StringComparison.OrdinalIgnoreCase)) > 0;
+        changed |= _s.RotationPool.RemoveAll(v => string.Equals(v, path, StringComparison.OrdinalIgnoreCase)) > 0;
         foreach (var slot in _s.Schedule.Where(x => string.Equals(x.Video, path, StringComparison.OrdinalIgnoreCase)))
         {
             slot.Video = null;

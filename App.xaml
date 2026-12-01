@@ -99,6 +99,39 @@
             <Setter Property="Margin" Value="4,10,0,10"/>
         </Style>
 
+        <!-- ===================== Chip de vídeo (rotación) ===================== -->
+        <Style x:Key="PoolChip" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Bd" Background="{StaticResource Inset}" BorderBrush="{StaticResource Line}"
+                                BorderThickness="1" CornerRadius="9" Padding="12,7">
+                            <StackPanel Orientation="Horizontal">
+                                <Path x:Name="Tick" Data="M1,5 L4.5,8.5 L11,1" Stroke="{StaticResource Accent}" StrokeThickness="2"
+                                      Width="11" Height="9" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      Visibility="Collapsed"/>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource PanelHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- ===================== Barras de desplazamiento ===================== -->
         <Style x:Key="ScrollTransparent" TargetType="RepeatButton">
             <Setter Property="OverridesDefaultStyle" Value="True"/>

@@ -419,6 +419,7 @@ public partial class MainWindow : Window
         EmptyState.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateLibraryButtons();
         RenderSlots();
+        RenderPool();
     }
 
     private void UpdateLibraryButtons()
@@ -810,6 +811,7 @@ public partial class MainWindow : Window
 
         ChkSchedule.IsChecked = _s.ScheduleEnabled;
         SetSeg(SegSchedMode, _s.ScheduleMode.ToString());
+        SetSeg(SegRotPool, _s.RotationUsePool ? "Pick" : "All");
         UpdateRotationHoursUi();
         UpdateScheduleMode();
 
@@ -910,9 +912,15 @@ public partial class MainWindow : Window
         RbSchedRot.Content = Loc.T("Rotación aleatoria", "Random rotation");
         TxtRotEveryTitle.Text = Loc.T("Cambiar cada", "Change every");
         TxtRotEveryHint.Text = Loc.T(
-            "Usa todos los vídeos de la biblioteca. No se repite ninguno hasta que han salido todos.",
-            "Uses all videos in your library. None repeats until all have played.");
+            "No se repite ninguno hasta que han salido todos los vídeos del grupo.",
+            "None repeats until every video in the group has played.");
         TxtRotUnit.Text = Loc.T("horas", "hours");
+        TxtPoolTitle.Text = Loc.T("Vídeos de la rotación", "Rotation videos");
+        TxtPoolHint.Text = Loc.T("Toda la biblioteca, o solo los que marques.", "The whole library, or only the ones you tick.");
+        RbPoolAll.Content = Loc.T("Toda la biblioteca", "Whole library");
+        RbPoolPick.Content = Loc.T("Elegir vídeos", "Pick videos");
+        BtnPoolAll.Content = Loc.T("Marcar todos", "Tick all");
+        BtnPoolNone.Content = Loc.T("Quitar todos", "Clear all");
         BtnRotateNow.Content = Loc.T("Cambiar ahora", "Change now");
         TxtSlotsTitle.Text = Loc.T("Franjas horarias", "Time slots");
         TxtSlotsHint.Text = Loc.T(
@@ -1009,6 +1017,7 @@ public partial class MainWindow : Window
         TxtExitApp.Text = Loc.T("Salir de LiveWall", "Exit LiveWall");
 
         RenderSlots();
+        RenderPool();
         _m.RefreshStatus();
         OnStatusChanged(_m.Status);
     }
@@ -1101,6 +1110,77 @@ public partial class MainWindow : Window
             SetRotationHours(h);
     }
 
+    // ---- Grupo de vídeos de la rotación
+
+    private void RotPool_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_ready) return;
+        _s.RotationUsePool = GetSeg(SegRotPool) == "Pick";
+        // Al elegir por primera vez se parte de todos marcados para ir quitando.
+        if (_s.RotationUsePool && !_s.RotationPool.Any(p => _s.Library.Contains(p, StringComparer.OrdinalIgnoreCase)))
+            _s.RotationPool = _s.Library.ToList();
+        PoolChanged();
+    }
+
+    private void PoolAll_Click(object sender, RoutedEventArgs e)
+    {
+        _s.RotationPool = _s.Library.ToList();
+        PoolChanged();
+    }
+
+    private void PoolNone_Click(object sender, RoutedEventArgs e)
+    {
+        _s.RotationPool = new List<string>();
+        PoolChanged();
+    }
+
+    private void PoolChip_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox chk || chk.Tag is not string path) return;
+        _s.RotationPool.RemoveAll(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
+        if (chk.IsChecked == true) _s.RotationPool.Add(path);
+        PoolChanged(renderChips: false);
+    }
+
+    /// <summary>El grupo cambió: la «bolsa» del ciclo se rehace con el nuevo grupo en el próximo cambio.</summary>
+    private void PoolChanged(bool renderChips = true)
+    {
+        _s.RotationQueue.Clear();
+        SettingsService.Save(_s);
+        if (renderChips) RenderPool();
+        else UpdatePoolUi();
+        UpdateScheduleNote();
+    }
+
+    private void RenderPool()
+    {
+        PoolPanel.Children.Clear();
+        foreach (var path in _s.Library)
+        {
+            var chk = new CheckBox
+            {
+                Style = (Style)FindResource("PoolChip"),
+                Tag = path,
+                ToolTip = path,
+                IsChecked = _s.RotationPool.Contains(path, StringComparer.OrdinalIgnoreCase),
+                Content = new TextBlock
+                {
+                    Text = Path.GetFileNameWithoutExtension(path),
+                    MaxWidth = 230,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                }
+            };
+            chk.Click += PoolChip_Click;
+            PoolPanel.Children.Add(chk);
+        }
+        UpdatePoolUi();
+    }
+
+    private void UpdatePoolUi()
+    {
+        PoolBox.Visibility = _s.RotationUsePool && _s.Library.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void RotateNow_Click(object sender, RoutedEventArgs e)
     {
         if (_s.Library.Count == 0)
@@ -1175,7 +1255,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        TxtRotNote.Text = !_s.ScheduleEnabled ? Loc.T("La programación está desactivada.", "Schedule is disabled.")
+        int poolCount = _s.RotationUsePool
+            ? _s.Library.Count(v => _s.RotationPool.Contains(v, StringComparer.OrdinalIgnoreCase))
+            : _s.Library.Count;
+        TxtRotNote.Text = poolCount == 0
+            ? Loc.T("Marca al menos un vídeo para poder rotar.", "Tick at least one video to rotate.")
+            : !_s.ScheduleEnabled ? Loc.T("La programación está desactivada.", "Schedule is disabled.")
             : _s.RotationNextChange > DateTime.Now
                 ? Loc.T(
                     $"Próximo cambio a las {_s.RotationNextChange:HH:mm}" + (_s.RotationNextChange.Date != DateTime.Today ? $" ({_s.RotationNextChange:dd/MM})" : "")
