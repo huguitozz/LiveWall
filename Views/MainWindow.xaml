@@ -232,6 +232,7 @@
                     <ListBox x:Name="LibraryList" Background="Transparent" BorderThickness="0" Padding="0"
                              SelectionMode="Single"
                              PreviewMouseLeftButtonDown="LibraryList_PreviewMouseLeftButtonDown"
+                             PreviewMouseLeftButtonUp="LibraryList_PreviewMouseLeftButtonUp"
                              Foreground="{StaticResource Fg}"
                              ItemContainerStyle="{StaticResource LibItem}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -265,19 +266,21 @@
                                     </Border.Triggers>
                                     <StackPanel>
                                         <Grid Height="127">
-                                            <Border CornerRadius="12,12,0,0" Background="{Binding Fallback}">
-                                                <Viewbox Width="30" Height="30" Opacity="0.35">
-                                                    <Path Style="{StaticResource Ico}" Stroke="White"
-                                                          Data="{StaticResource IcoPlayCircle}"/>
-                                                </Viewbox>
-                                            </Border>
-                                            <Border CornerRadius="12,12,0,0">
-                                                <Border.Background>
-                                                    <ImageBrush ImageSource="{Binding Thumb}" Stretch="UniformToFill"/>
-                                                </Border.Background>
-                                            </Border>
+                                            <Grid>
+                                                <Border CornerRadius="12,12,0,0" Background="{Binding Fallback}">
+                                                    <Viewbox Width="30" Height="30" Opacity="0.35">
+                                                        <Path Style="{StaticResource Ico}" Stroke="White"
+                                                              Data="{StaticResource IcoPlayCircle}"/>
+                                                    </Viewbox>
+                                                </Border>
+                                                <Border CornerRadius="12,12,0,0">
+                                                    <Border.Background>
+                                                        <ImageBrush ImageSource="{Binding Thumb}" Stretch="UniformToFill"/>
+                                                    </Border.Background>
+                                                </Border>
+                                            </Grid>
 
-                                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,10,0,0"
+                                            <Border Panel.ZIndex="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,10,0,0"
                                                     Background="#CC0B0D14" CornerRadius="9" Padding="8,3,10,3"
                                                     Visibility="{Binding ActiveVisibility}">
                                                 <StackPanel Orientation="Horizontal">
@@ -296,7 +299,7 @@
                                                 </StackPanel>
                                             </Border>
 
-                                            <Button x:Name="PlayBtn" Style="{StaticResource TilePlay}" Opacity="0"
+                                            <Button x:Name="PlayBtn" Style="{StaticResource TilePlay}" Opacity="0" Panel.ZIndex="3"
                                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,10"
                                                     ToolTip="{Binding UseAsWallpaperLabel}" Click="TilePlay_Click">
                                                 <Viewbox Width="15" Height="15">
@@ -304,7 +307,7 @@
                                                 </Viewbox>
                                             </Button>
 
-                                            <CheckBox x:Name="SelectChk" Opacity="0"
+                                            <CheckBox x:Name="SelectChk" Opacity="0" Panel.ZIndex="4"
                                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
                                                       IsChecked="{Binding IsChecked, Mode=TwoWay}"
                                                       Click="TileCheck_Click">
@@ -338,11 +341,11 @@
                                 </Border>
                                 <DataTemplate.Triggers>
                                     <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="SelectChk" Property="Opacity" Value="1"/>
                                         <Trigger.EnterActions>
                                             <BeginStoryboard>
                                                 <Storyboard>
                                                     <DoubleAnimation Storyboard.TargetName="PlayBtn" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
-                                                    <DoubleAnimation Storyboard.TargetName="SelectChk" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
                                                 </Storyboard>
                                             </BeginStoryboard>
                                         </Trigger.EnterActions>
@@ -350,7 +353,6 @@
                                             <BeginStoryboard>
                                                 <Storyboard>
                                                     <DoubleAnimation Storyboard.TargetName="PlayBtn" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
-                                                    <DoubleAnimation Storyboard.TargetName="SelectChk" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
                                                 </Storyboard>
                                             </BeginStoryboard>
                                         </Trigger.ExitActions>

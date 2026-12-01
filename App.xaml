@@ -748,6 +748,15 @@
                                     </Setter.Value>
                                 </Setter>
                             </Trigger>
+                            <!-- Selección múltiple: el recuadro morado también en cada miniatura marcada. -->
+                            <DataTrigger Binding="{Binding IsChecked}" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource AccentGrad}"/>
+                                <Setter TargetName="Frame" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="#7B6CFF" BlurRadius="20" ShadowDepth="0" Opacity="0.4"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>

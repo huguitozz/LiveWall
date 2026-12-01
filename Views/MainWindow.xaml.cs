@@ -136,6 +136,8 @@ public partial class MainWindow : Window
     private FrameworkElement? _previewLayer;
     private MediaElement? _previewMedia;
     private string? _previewPath;
+    private int _previewGen;
+    private bool _pointerDown;
     private bool _ready;
 
     private const double NavStep = 46;   // alto del botón (42) + margen (4)
@@ -432,22 +434,41 @@ public partial class MainWindow : Window
 
     private void LibraryList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (!_items.Any(x => x.IsChecked)) return;
+        // Si la previsualización todavía no ha abierto, el MediaElement aparece entre
+        // el mouse-down y el mouse-up y el clic se pierde. Se marca en el mouse-down
+        // y no se deja arrancar el vídeo mientras el botón sigue pulsado.
+        _pointerDown = true;
+        _previewTimer.Stop();
+        _previewGen++;
 
-        // Si el clic fue en el botón Play o en el propio CheckBox, dejamos que ellos lo gestionen.
-        var dep = e.OriginalSource as DependencyObject;
+        if (e.OriginalSource is not DependencyObject dep) return;
+
+        bool onButton = false;
+        bool onCheck = false;
+        ListBoxItem? item = null;
         while (dep != null)
         {
-            if (dep is System.Windows.Controls.CheckBox || dep is System.Windows.Controls.Button) return;
-            if (dep is System.Windows.Controls.ListBoxItem lbi && lbi.DataContext is VideoEntry entry)
-            {
-                entry.IsChecked = !entry.IsChecked;
-                UpdateLibraryButtons();
-                e.Handled = true;
-                return;
-            }
+            if (dep is System.Windows.Controls.Button) { onButton = true; break; }
+            if (dep is System.Windows.Controls.CheckBox) onCheck = true;
+            if (dep is ListBoxItem lbi) { item = lbi; break; }
             dep = VisualTreeHelper.GetParent(dep);
         }
+
+        if (onButton || item?.DataContext is not VideoEntry entry) return;
+
+        bool multi = _items.Any(x => x.IsChecked);
+        if (!onCheck && !multi) return;
+
+        entry.IsChecked = !entry.IsChecked;
+        UpdateLibraryButtons();
+        e.Handled = true;
+    }
+
+    private void LibraryList_PreviewMouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        _pointerDown = false;
+        if (_previewMedia == null && _previewHost != null && _previewPath != null)
+            _previewTimer.Start();
     }
 
     private void ClearSelection_Click(object sender, RoutedEventArgs e)
@@ -469,24 +490,38 @@ public partial class MainWindow : Window
     private void Tile_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
     {
         if (sender is not Border card || card.DataContext is not VideoEntry entry) return;
-        if (card.Child is not StackPanel stack || stack.Children.Count == 0 || stack.Children[0] is not Panel host) return;
+        if (FindPreviewHost(card) is not Panel host) return;
 
         EndPreview();
         _previewHost = host;
         _previewPath = entry.FullPath;
-        _previewTimer.Start();   // pequeña espera para no lanzar vídeos al cruzar la lista con el ratón
+        if (!_pointerDown)
+            _previewTimer.Start();   // pequeña espera para no lanzar vídeos al cruzar la lista con el ratón
+    }
+
+    private static Panel? FindPreviewHost(Border card)
+    {
+        // Grid de la miniatura → primer hijo es el host del vídeo (debajo de la casilla y del ▶).
+        if (card.Child is not StackPanel stack || stack.Children.Count == 0 || stack.Children[0] is not Panel grid)
+            return null;
+        if (grid.Children.Count == 0 || grid.Children[0] is not Panel host)
+            return null;
+        return host;
     }
 
     private void Tile_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e) => EndPreview();
 
     private async void StartPreview()
     {
-        if (_previewHost == null || _previewPath == null || !File.Exists(_previewPath)) return;
+        if (_pointerDown || _previewHost == null || _previewPath == null || !File.Exists(_previewPath)) return;
 
         // Elige la copia ligera (o ninguna si el original es pesado) sin bloquear la interfaz.
+        int gen = _previewGen;
         var requested = _previewPath;
+        var host = _previewHost;
         string? source = await System.Threading.Tasks.Task.Run(() => _m.GetPreviewSource(requested));
-        if (source == null || _previewHost == null || _previewPath != requested) return;
+        if (gen != _previewGen || _pointerDown || source == null || !ReferenceEquals(_previewHost, host) || _previewPath != requested)
+            return;
 
         try
         {
@@ -528,9 +563,9 @@ public partial class MainWindow : Window
             _previewMedia = media;
             _previewLayer = layer;
 
-            // Debajo de la etiqueta «EN USO» y del botón ▶ (que son los últimos hijos).
-            int index = Math.Min(2, _previewHost.Children.Count);
-            _previewHost.Children.Insert(index, layer);
+            // Encima de la miniatura, pero dentro del host: la casilla y el ▶ quedan fuera y se pueden pulsar
+            // aunque el vídeo todavía no haya abierto.
+            host.Children.Add(layer);
 
             media.Source = new Uri(source);
             media.Play();
@@ -544,6 +579,7 @@ public partial class MainWindow : Window
 
     private void EndPreview()
     {
+        _previewGen++;
         _previewTimer.Stop();
 
         var media = _previewMedia;
@@ -573,7 +609,11 @@ public partial class MainWindow : Window
 
     private void SetWallpaper_Click(object sender, RoutedEventArgs e)
     {
-        if (LibraryList.SelectedItem is not VideoEntry entry) return;
+        var checkedItems = _items.Where(x => x.IsChecked).ToList();
+        VideoEntry? entry = checkedItems.Count == 1
+            ? checkedItems[0]
+            : (checkedItems.Count == 0 ? LibraryList.SelectedItem as VideoEntry : null);
+        if (entry == null) return;
         HideError();
         _m.Apply(entry.FullPath);
         RefreshLibrary();
