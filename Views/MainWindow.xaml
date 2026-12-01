@@ -233,6 +233,7 @@
                              SelectionMode="Single"
                              PreviewMouseLeftButtonDown="LibraryList_PreviewMouseLeftButtonDown"
                              PreviewMouseLeftButtonUp="LibraryList_PreviewMouseLeftButtonUp"
+                             PreviewKeyDown="LibraryList_PreviewKeyDown"
                              Foreground="{StaticResource Fg}"
                              ItemContainerStyle="{StaticResource LibItem}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -246,8 +247,18 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Border x:Name="Card" Width="226" CornerRadius="13" Background="{StaticResource Panel}"
-                                        BorderBrush="{StaticResource Line}" BorderThickness="1"
                                         MouseEnter="Tile_MouseEnter" MouseLeave="Tile_MouseLeave">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+                                            <Setter Property="BorderThickness" Value="1"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
                                     <Border.RenderTransform>
                                         <TranslateTransform/>
                                     </Border.RenderTransform>
@@ -307,10 +318,16 @@
                                                 </Viewbox>
                                             </Button>
 
-                                            <CheckBox x:Name="SelectChk" Opacity="0" Panel.ZIndex="4"
+                                            <CheckBox x:Name="SelectChk" Panel.ZIndex="4"
                                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
                                                       IsChecked="{Binding IsChecked, Mode=TwoWay}"
                                                       Click="TileCheck_Click">
+                                                <CheckBox.Style>
+                                                    <!-- Opacidad por defecto en un estilo (no local) para que los triggers de la plantilla puedan cambiarla -->
+                                                    <Style TargetType="CheckBox">
+                                                        <Setter Property="Opacity" Value="0"/>
+                                                    </Style>
+                                                </CheckBox.Style>
                                                 <CheckBox.Template>
                                                     <ControlTemplate TargetType="CheckBox">
                                                         <Border x:Name="Box" Width="22" Height="22" CornerRadius="6"
@@ -360,6 +377,9 @@
                                     <Trigger SourceName="SelectChk" Property="IsChecked" Value="True">
                                         <Setter TargetName="SelectChk" Property="Opacity" Value="1"/>
                                     </Trigger>
+                                    <DataTrigger Binding="{Binding ChecksVisible}" Value="True">
+                                        <Setter TargetName="SelectChk" Property="Opacity" Value="1"/>
+                                    </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

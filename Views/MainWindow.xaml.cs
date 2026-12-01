@@ -63,6 +63,19 @@ public class VideoEntry : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsChecked)));
         }
     }
+    private bool _checksVisible;
+    /// <summary>Hay una selección múltiple en curso: todas las miniaturas muestran su casilla.</summary>
+    public bool ChecksVisible
+    {
+        get => _checksVisible;
+        set
+        {
+            if (_checksVisible == value) return;
+            _checksVisible = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ChecksVisible)));
+        }
+    }
+
     public string InUseLabel => Loc.T("EN USO", "IN USE");
     public string UseAsWallpaperLabel => Loc.T("Usar como fondo", "Use as wallpaper");
 
@@ -423,7 +436,32 @@ public partial class MainWindow : Window
             BtnRemove.IsEnabled = selected;
         }
         BtnStop.IsEnabled = _m.HasWallpaper;
-        BtnClearSelection.Visibility = checkedCount >= 2 ? Visibility.Visible : Visibility.Collapsed;
+        BtnClearSelection.Visibility = checkedCount >= 1 ? Visibility.Visible : Visibility.Collapsed;
+        TxtBtnClearSel.Text = Loc.T($"Deseleccionar ({checkedCount})", $"Deselect ({checkedCount})");
+        foreach (var item in _items) item.ChecksVisible = checkedCount > 0;
+    }
+
+    private int _selAnchor = -1;
+
+    private void LibraryList_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        bool ctrl = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0;
+        if (e.Key == System.Windows.Input.Key.A && ctrl)
+        {
+            foreach (var item in _items) item.IsChecked = true;
+            UpdateLibraryButtons();
+            e.Handled = true;
+        }
+        else if (e.Key == System.Windows.Input.Key.Escape && _items.Any(x => x.IsChecked))
+        {
+            ClearSelection_Click(sender, e);
+            e.Handled = true;
+        }
+        else if (e.Key == System.Windows.Input.Key.Delete && BtnRemove.IsEnabled)
+        {
+            Remove_Click(sender, e);
+            e.Handled = true;
+        }
     }
 
     private void TileCheck_Click(object sender, RoutedEventArgs e)
@@ -456,10 +494,25 @@ public partial class MainWindow : Window
 
         if (onButton || item?.DataContext is not VideoEntry entry) return;
 
+        var mods = System.Windows.Input.Keyboard.Modifiers;
+        bool ctrl = (mods & System.Windows.Input.ModifierKeys.Control) != 0;
+        bool shift = (mods & System.Windows.Input.ModifierKeys.Shift) != 0;
         bool multi = _items.Any(x => x.IsChecked);
-        if (!onCheck && !multi) return;
+        if (!onCheck && !multi && !ctrl && !shift) return;
 
-        entry.IsChecked = !entry.IsChecked;
+        int idx = _items.IndexOf(entry);
+        if (shift && !onCheck)
+        {
+            // Mayús + clic: marca el rango desde el último clic (o desde la miniatura seleccionada).
+            int from = _selAnchor >= 0 && _selAnchor < _items.Count ? _selAnchor : LibraryList.SelectedIndex;
+            if (from < 0) from = idx;
+            for (int i = Math.Min(from, idx); i <= Math.Max(from, idx); i++) _items[i].IsChecked = true;
+        }
+        else
+        {
+            entry.IsChecked = !entry.IsChecked;
+            _selAnchor = idx;
+        }
         UpdateLibraryButtons();
         e.Handled = true;
     }
@@ -626,6 +679,15 @@ public partial class MainWindow : Window
             ? checkedItems
             : (LibraryList.SelectedItem is VideoEntry single ? new List<VideoEntry> { single } : new List<VideoEntry>());
         if (toRemove.Count == 0) return;
+
+        if (toRemove.Count >= 2)
+        {
+            var ask = System.Windows.MessageBox.Show(this,
+                Loc.T($"¿Quitar {toRemove.Count} vídeos de la biblioteca?\n\nSe borrarán también sus copias optimizadas y miniaturas.",
+                      $"Remove {toRemove.Count} videos from the library?\n\nTheir optimized copies and thumbnails will be deleted too."),
+                "LiveWall", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (ask != MessageBoxResult.Yes) return;
+        }
 
         bool removedCurrent = false;
         foreach (var entry in toRemove)
