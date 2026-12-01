@@ -302,6 +302,28 @@
                                                     <Path Style="{StaticResource IcoSolid}" Data="{StaticResource IcoPlay}"/>
                                                 </Viewbox>
                                             </Button>
+
+                                            <CheckBox x:Name="SelectChk" Opacity="0"
+                                                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
+                                                      IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=TwoWay}">
+                                                <CheckBox.Template>
+                                                    <ControlTemplate TargetType="CheckBox">
+                                                        <Border x:Name="Box" Width="22" Height="22" CornerRadius="6"
+                                                                Background="#CC0D0F18" BorderBrush="#66FFFFFF" BorderThickness="1.5" Cursor="Hand">
+                                                            <Path x:Name="Tick" Data="M5,11 L9.5,15.5 L17,7" Stroke="White" StrokeThickness="2.2"
+                                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                                  Visibility="Collapsed"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsChecked" Value="True">
+                                                                <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent}"/>
+                                                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                                                <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </CheckBox.Template>
+                                            </CheckBox>
                                         </Grid>
                                         <StackPanel Margin="14,10,14,12">
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
@@ -316,6 +338,7 @@
                                             <BeginStoryboard>
                                                 <Storyboard>
                                                     <DoubleAnimation Storyboard.TargetName="PlayBtn" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+                                                    <DoubleAnimation Storyboard.TargetName="SelectChk" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
                                                 </Storyboard>
                                             </BeginStoryboard>
                                         </Trigger.EnterActions>
@@ -323,9 +346,13 @@
                                             <BeginStoryboard>
                                                 <Storyboard>
                                                     <DoubleAnimation Storyboard.TargetName="PlayBtn" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
+                                                    <DoubleAnimation Storyboard.TargetName="SelectChk" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
                                                 </Storyboard>
                                             </BeginStoryboard>
                                         </Trigger.ExitActions>
+                                    </Trigger>
+                                    <Trigger SourceName="SelectChk" Property="IsChecked" Value="True">
+                                        <Setter TargetName="SelectChk" Property="Opacity" Value="1"/>
                                     </Trigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
