@@ -21,6 +21,7 @@ namespace LiveWall.Views;
 public class VideoEntry : INotifyPropertyChanged
 {
     private bool _isActive;
+    private bool _isChecked;
     private ImageSource? _thumb;
 
     public VideoEntry(string path)
@@ -51,6 +52,17 @@ public class VideoEntry : INotifyPropertyChanged
     }
 
     public Visibility ActiveVisibility => IsActive ? Visibility.Visible : Visibility.Collapsed;
+
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set
+        {
+            if (_isChecked == value) return;
+            _isChecked = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsChecked)));
+        }
+    }
     public string InUseLabel => Loc.T("EN USO", "IN USE");
     public string UseAsWallpaperLabel => Loc.T("Usar como fondo", "Use as wallpaper");
 
@@ -396,10 +408,53 @@ public partial class MainWindow : Window
 
     private void UpdateLibraryButtons()
     {
-        int count = LibraryList.SelectedItems.Count;
-        BtnUse.IsEnabled = count == 1;
-        BtnRemove.IsEnabled = count > 0;
+        int checkedCount = _items.Count(x => x.IsChecked);
+        if (checkedCount > 0)
+        {
+            BtnUse.IsEnabled = checkedCount == 1;
+            BtnRemove.IsEnabled = true;
+        }
+        else
+        {
+            bool selected = LibraryList.SelectedItem != null;
+            BtnUse.IsEnabled = selected;
+            BtnRemove.IsEnabled = selected;
+        }
         BtnStop.IsEnabled = _m.HasWallpaper;
+        BtnClearSelection.Visibility = checkedCount >= 2 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void TileCheck_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        UpdateLibraryButtons();
+    }
+
+    private void LibraryList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (!_items.Any(x => x.IsChecked)) return;
+
+        // Si el clic fue en el botón Play o en el propio CheckBox, dejamos que ellos lo gestionen.
+        var dep = e.OriginalSource as DependencyObject;
+        while (dep != null)
+        {
+            if (dep is System.Windows.Controls.CheckBox || dep is System.Windows.Controls.Button) return;
+            if (dep is System.Windows.Controls.ListBoxItem lbi && lbi.DataContext is VideoEntry entry)
+            {
+                entry.IsChecked = !entry.IsChecked;
+                UpdateLibraryButtons();
+                e.Handled = true;
+                return;
+            }
+            dep = VisualTreeHelper.GetParent(dep);
+        }
+    }
+
+    private void ClearSelection_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var item in _items) item.IsChecked = false;
+        LibraryList.UnselectAll();
+        UpdateLibraryButtons();
     }
 
     private void LibraryList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateLibraryButtons();
@@ -526,11 +581,14 @@ public partial class MainWindow : Window
 
     private void Remove_Click(object sender, RoutedEventArgs e)
     {
-        var selected = LibraryList.SelectedItems.OfType<VideoEntry>().ToList();
-        if (selected.Count == 0) return;
+        var checkedItems = _items.Where(x => x.IsChecked).ToList();
+        var toRemove = checkedItems.Count > 0
+            ? checkedItems
+            : (LibraryList.SelectedItem is VideoEntry single ? new List<VideoEntry> { single } : new List<VideoEntry>());
+        if (toRemove.Count == 0) return;
 
         bool removedCurrent = false;
-        foreach (var entry in selected)
+        foreach (var entry in toRemove)
         {
             _s.Library.RemoveAll(x => string.Equals(x, entry.FullPath, StringComparison.OrdinalIgnoreCase));
             if (string.Equals(_s.CurrentVideo, entry.FullPath, StringComparison.OrdinalIgnoreCase))
@@ -730,6 +788,7 @@ public partial class MainWindow : Window
         TxtBtnUse.Text = Loc.T("Usar como fondo", "Use as wallpaper");
         TxtBtnRemove.Text = Loc.T("Quitar de la lista", "Remove from list");
         TxtBtnStop.Text = Loc.T("Detener fondo", "Stop wallpaper");
+        TxtBtnClearSel.Text = Loc.T("Deseleccionar todo", "Deselect all");
         foreach (var item in _items) item.NotifyLanguageChanged();
 
         // Programación / Schedule

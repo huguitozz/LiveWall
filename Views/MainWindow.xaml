@@ -230,7 +230,8 @@
 
                 <Grid Grid.Row="1" Margin="0,0,0,10">
                     <ListBox x:Name="LibraryList" Background="Transparent" BorderThickness="0" Padding="0"
-                             SelectionMode="Extended"
+                             SelectionMode="Single"
+                             PreviewMouseLeftButtonDown="LibraryList_PreviewMouseLeftButtonDown"
                              Foreground="{StaticResource Fg}"
                              ItemContainerStyle="{StaticResource LibItem}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -305,12 +306,15 @@
 
                                             <CheckBox x:Name="SelectChk" Opacity="0"
                                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
-                                                      IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=TwoWay}">
+                                                      IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                      Click="TileCheck_Click">
                                                 <CheckBox.Template>
                                                     <ControlTemplate TargetType="CheckBox">
                                                         <Border x:Name="Box" Width="22" Height="22" CornerRadius="6"
                                                                 Background="#CC0D0F18" BorderBrush="#66FFFFFF" BorderThickness="1.5" Cursor="Hand">
-                                                            <Path x:Name="Tick" Data="M5,11 L9.5,15.5 L17,7" Stroke="White" StrokeThickness="2.2"
+                                                            <Path x:Name="Tick" Data="M1,5 L4.5,8.5 L11,1" Stroke="White" StrokeThickness="2"
+                                                                  Width="12" Height="10" Stretch="Uniform"
+                                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                                                   Visibility="Collapsed"/>
                                                         </Border>
@@ -413,6 +417,10 @@
                             <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoStop}"/></Viewbox>
                             <TextBlock x:Name="TxtBtnStop" Text="Detener fondo" Margin="8,0,0,0"/>
                         </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnClearSelection" Style="{StaticResource Btn}" Margin="8,0,0,0"
+                            Click="ClearSelection_Click" Visibility="Collapsed">
+                        <TextBlock x:Name="TxtBtnClearSel" Text="Deseleccionar todo"/>
                     </Button>
                 </StackPanel>
 
