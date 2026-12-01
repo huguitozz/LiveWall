@@ -1039,7 +1039,8 @@ public sealed class WallpaperManager : IDisposable
         string? current = _s.CurrentVideo;
         System.Threading.Tasks.Task.Run(() =>
         {
-            MediaCache.Purge(path);
+            MediaCache.Purge(path);   // antes de borrar el vídeo: el identificador de la caché usa su fecha y tamaño
+            if (SamplesService.IsImportedSample(path)) MediaCache.DeleteFile(path);   // copia de ejemplo: se borra del todo
             MediaCache.SweepOrphans(library, current);
             Logger.Write($"Se han borrado los datos guardados de «{Path.GetFileName(path)}» (miniatura, copias y datos del vídeo).");
         });

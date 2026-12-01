@@ -1,0 +1,22 @@
+<Window x:Class="LiveWall.Views.SamplesDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LiveWall" Width="460" SizeToContent="Height"
+        ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Fg}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <StackPanel Margin="26,24,26,24">
+        <TextBlock Text="¡Bienvenido a LiveWall!" FontSize="20" FontWeight="SemiBold"/>
+        <TextBlock x:Name="TxtIntro" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        <Border Background="{StaticResource Inset}" CornerRadius="11" Padding="14,10" Margin="0,16,0,0">
+            <TextBlock x:Name="TxtList" Foreground="{StaticResource Fg}" TextWrapping="Wrap" LineHeight="22"/>
+        </Border>
+        <TextBlock x:Name="TxtNote" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="2,10,0,0"
+                   Text="Se añaden a tu biblioteca, pero no se pone ninguno de fondo: elige el que quieras. Puedes quitarlos cuando quieras."/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="BtnNo" Content="Ahora no" Style="{StaticResource Btn}" Margin="0,0,10,0" Click="No_Click"/>
+            <Button x:Name="BtnYes" Content="Añadir ejemplos" Style="{StaticResource PrimaryButton}" Click="Yes_Click"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

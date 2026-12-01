@@ -30,8 +30,11 @@ public class ScheduleSlot
 public class AppSettings
 {
     /// <summary>Versión de los ajustes guardados; permite migrar valores por defecto al actualizar la app.</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
     public int SettingsVersion { get; set; } = 0;
+
+    /// <summary>Ya se ofreció (o no hacía falta ofrecer) la importación de fondos de ejemplo del primer arranque.</summary>
+    public bool FirstRunDone { get; set; } = false;
 
     // Biblioteca
     public List<string> Library { get; set; } = new();

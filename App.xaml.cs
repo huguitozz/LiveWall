@@ -94,12 +94,29 @@ public partial class App : Application
         Manager.ErrorOccurred += message => _tray?.Balloon("LiveWall", message);
 
         bool nothingConfigured = Settings.Library.Count == 0;
+        OfferSamples();
         if (!background || !Settings.StartMinimized || nothingConfigured)
             ShowMain();
 
         Manager.CheckSchedule(force: true); // si hay programación, pone el vídeo que toca a esta hora
         Manager.Rebuild(); // arranca el vídeo guardado, si lo hay
         Manager.SweepCaches(); // borra restos de vídeos que ya no están en la biblioteca
+    }
+
+    /// <summary>Primera vez que se abre la app (instalación nueva): ofrece importar los fondos de ejemplo.</summary>
+    private void OfferSamples()
+    {
+        if (Settings.FirstRunDone) return;
+
+        var samples = SamplesService.Available();
+        if (samples.Count > 0)
+        {
+            try { new Views.SamplesDialog(Settings, samples).ShowDialog(); }
+            catch (Exception ex) { Logger.Write("Ejemplos: " + ex.Message); }
+        }
+
+        Settings.FirstRunDone = true;
+        SettingsService.Save(Settings);
     }
 
     public void ShowMain()

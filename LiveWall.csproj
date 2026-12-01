@@ -30,6 +30,11 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
+  <!-- Fondos de ejemplo que se ofrecen en el primer arranque; viajan en la carpeta Samples del publish y del instalador. -->
+  <ItemGroup>
+    <None Include="Samples\**\*.mp4" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
   </ItemGroup>

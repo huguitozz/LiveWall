@@ -22,6 +22,7 @@ public static class SettingsService
     public static AppSettings Load()
     {
         AppSettings settings;
+        bool existed = File.Exists(FilePath);
         try
         {
             settings = File.Exists(FilePath)
@@ -34,7 +35,7 @@ public static class SettingsService
             settings = new AppSettings();
         }
 
-        Migrate(settings);
+        Migrate(settings, existed);
         return settings;
     }
 
@@ -42,7 +43,7 @@ public static class SettingsService
     /// Al actualizar la app se aplican una sola vez los nuevos valores recomendados (aunque el usuario ya tuviera
     /// ajustes guardados). Después se guarda la versión y lo que el usuario cambie se respeta.
     /// </summary>
-    private static void Migrate(AppSettings s)
+    private static void Migrate(AppSettings s, bool existed)
     {
         if (s.SettingsVersion >= AppSettings.CurrentVersion) return;
 
@@ -63,6 +64,12 @@ public static class SettingsService
         {
             // v4: «Iniciar con Windows» activado por defecto (una sola vez al actualizar).
             s.StartWithWindows = true;
+        }
+
+        if (s.SettingsVersion < 5 && existed)
+        {
+            // v5: los ejemplos del primer arranque solo se ofrecen en instalaciones nuevas, no al actualizar.
+            s.FirstRunDone = true;
         }
 
         s.SettingsVersion = AppSettings.CurrentVersion;
