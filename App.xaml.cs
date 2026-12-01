@@ -63,6 +63,7 @@ public partial class App : Application
         { IsBackground = true, Name = "livewall-show-listener" }.Start();
 
         Settings = SettingsService.Load();
+        Loc.SetLanguage(Settings.Language);
         // La casilla está en settings.json. Windows solo arranca lo que hay en el Registro,
         // y el instalador borra esa entrada al actualizar. Se reescribe siempre con la ruta actual.
         StartupService.Set(Settings.StartWithWindows);

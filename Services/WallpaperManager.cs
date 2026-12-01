@@ -72,7 +72,7 @@ public sealed class WallpaperManager : IDisposable
     private string? _playPath;
     private string? _optimizeKey;
     private System.Threading.CancellationTokenSource? _optimizeCts;
-    private string _baseStatus = "Sin fondo animado";
+    private string _baseStatus = Loc.T("Sin fondo animado", "No live wallpaper");
     private readonly HashSet<string> _optimizeSkip = new();   // vídeo|límite que ya fallaron o no necesitan copia (en esta sesión)
 
     // Marcas de tiempo de los arranques de mpv: si se reinicia sin parar, se deja de reintentar.
@@ -345,7 +345,7 @@ public sealed class WallpaperManager : IDisposable
         if (string.IsNullOrEmpty(path))
         {
             DesktopHost.RefreshDesktopWallpaper();
-            SetStatus("Sin fondo animado");
+            SetStatus(Loc.T("Sin fondo animado", "No live wallpaper"));
             ApplyPriority();
             return;
         }
@@ -354,7 +354,7 @@ public sealed class WallpaperManager : IDisposable
         {
             HandleMissingVideo(path);
             DesktopHost.RefreshDesktopWallpaper();
-            SetStatus("Sin fondo animado");
+            SetStatus(Loc.T("Sin fondo animado", "No live wallpaper"));
             ApplyPriority();
             return;
         }
@@ -363,7 +363,7 @@ public sealed class WallpaperManager : IDisposable
         if (!MpvPlayback.IsAvailable(out string mpvError))
         {
             Fail(mpvError);
-            SetStatus("Sin fondo animado");
+            SetStatus(Loc.T("Sin fondo animado", "No live wallpaper"));
             ApplyPriority();
             return;
         }
@@ -407,8 +407,9 @@ public sealed class WallpaperManager : IDisposable
             if (!window.Attached)
             {
                 CloseAll();
-                Fail("No se pudo anclar el fondo al escritorio. Revisa el log en la carpeta de datos.");
-                SetStatus("Sin fondo animado");
+                Fail(Loc.T("No se pudo anclar el fondo al escritorio. Revisa el log en la carpeta de datos.",
+                           "Could not attach wallpaper to the desktop. Check the log in the data folder."));
+                SetStatus(Loc.T("Sin fondo animado", "No live wallpaper"));
                 ApplyPriority();
                 return;
             }
@@ -483,7 +484,7 @@ public sealed class WallpaperManager : IDisposable
     {
         if (_windows.Count == 0)
         {
-            SetStatus("Sin fondo animado");
+            SetStatus(Loc.T("Sin fondo animado", "No live wallpaper"));
             return;
         }
 
@@ -502,14 +503,14 @@ public sealed class WallpaperManager : IDisposable
 
         string? globalReason = null;
         if (_manualPause)
-            globalReason = "Pausado manualmente";
+            globalReason = Loc.T("Pausado manualmente", "Paused manually");
         else if (_s.PauseOnLock && _locked)
-            globalReason = "Pausado (sesión bloqueada)";
+            globalReason = Loc.T("Pausado (sesión bloqueada)", "Paused (session locked)");
         else if (_s.PauseOnBatterySaver && BatterySaver.IsOn)
-            globalReason = "Pausado (ahorro de batería)";
+            globalReason = Loc.T("Pausado (ahorro de batería)", "Paused (battery saver)");
         else if (_s.PauseOnBattery &&
                  Forms.SystemInformation.PowerStatus.PowerLineStatus == Forms.PowerLineStatus.Offline)
-            globalReason = "Pausado (funcionando con batería)";
+            globalReason = Loc.T("Pausado (funcionando con batería)", "Paused (on battery)");
 
         var reasons = new List<string>();
         HashSet<string> covered = globalReason == null
@@ -571,8 +572,11 @@ public sealed class WallpaperManager : IDisposable
                     {
                         _loadFailed = true;
                         Logger.Write("mpv se cerró varias veces seguidas con este vídeo; se deja de reintentar.");
-                        Fail("El reproductor se cierra al abrir este vídeo (puede estar dañado o en un formato no compatible). " +
-                             "Elige otro o pulsa «Usar como fondo» para reintentarlo.");
+                        Fail(Loc.T(
+                            "El reproductor se cierra al abrir este vídeo (puede estar dañado o en un formato no compatible). " +
+                            "Elige otro o pulsa «Usar como fondo» para reintentarlo.",
+                            "The player closes when opening this video (it may be damaged or in an unsupported format). " +
+                            "Choose another one or click \"Use as wallpaper\" to retry."));
                     }
                     else
                     {
@@ -591,7 +595,7 @@ public sealed class WallpaperManager : IDisposable
                             {
                                 _loadFailed = true;
                                 Logger.Write("No se pudo cargar el vídeo: " + ex);
-                                Fail("No se pudo cargar el vídeo: " + ex.Message);
+                                Fail(Loc.T("No se pudo cargar el vídeo: ", "Could not load video: ") + ex.Message);
                                 break;
                             }
                             finally
@@ -611,15 +615,17 @@ public sealed class WallpaperManager : IDisposable
         }
 
         if (_loadFailed)
-            SetStatus("Error al cargar el vídeo");
+            SetStatus(Loc.T("Error al cargar el vídeo", "Error loading video"));
         else if (playing && coveredCount == 0)
-            SetStatus("Reproduciendo");
+            SetStatus(Loc.T("Reproduciendo", "Playing"));
         else if (globalReason != null)
             SetStatus(globalReason);
         else if (allCovered)
-            SetStatus("Pausado (ventana maximizada)");
+            SetStatus(Loc.T("Pausado (ventana maximizada)", "Paused (maximized window)"));
         else
-            SetStatus($"Reproduciendo (pausado en {coveredCount} de {_windows.Count} monitores)");
+            SetStatus(Loc.T(
+                $"Reproduciendo (pausado en {coveredCount} de {_windows.Count} monitores)",
+                $"Playing (paused on {coveredCount} of {_windows.Count} monitors)"));
     }
 
     /// <summary>Devuelve los monitores (por nombre de dispositivo) tapados por una ventana maximizada o a pantalla completa.</summary>
@@ -807,6 +813,14 @@ public sealed class WallpaperManager : IDisposable
         }
     }
 
+    public void RefreshStatus()
+    {
+        if (!HasWallpaper)
+            SetStatus(Loc.T("Sin fondo animado", "No live wallpaper"));
+        else
+            Evaluate();
+    }
+
     private void SetStatus(string status)
     {
         _baseStatus = status;
@@ -817,7 +831,7 @@ public sealed class WallpaperManager : IDisposable
     private void PublishStatus()
     {
         string full = _optimizeKey != null
-            ? $"{_baseStatus} · optimizando el vídeo…"
+            ? $"{_baseStatus} · {Loc.T("optimizando el vídeo…", "optimizing video…")}"
             : _baseStatus;
 
         if (full == Status) return;
@@ -1071,7 +1085,9 @@ public sealed class WallpaperManager : IDisposable
 
         if (!driveAvailable)
         {
-            Fail($"No se puede acceder a la unidad de «{name}». Se mantiene en la biblioteca por si vuelves a conectarla.");
+            Fail(Loc.T(
+                $"No se puede acceder a la unidad de «{name}». Se mantiene en la biblioteca por si vuelves a conectarla.",
+                $"Cannot access the drive for «{name}». Keeping it in the library in case you reconnect it."));
             return;
         }
 
@@ -1081,7 +1097,9 @@ public sealed class WallpaperManager : IDisposable
         SettingsService.Save(_s);
         ForgetVideo(path);
 
-        Fail($"«{name}» ya no existe en su ubicación, así que se ha quitado de la biblioteca.");
+        Fail(Loc.T(
+            $"«{name}» ya no existe en su ubicación, así que se ha quitado de la biblioteca.",
+            $"«{name}» no longer exists at its location, so it was removed from the library."));
         LibraryChanged?.Invoke();
     }
 

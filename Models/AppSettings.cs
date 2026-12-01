@@ -79,6 +79,7 @@ public class AppSettings
     };
 
     // General
+    public string Language { get; set; } = "es";
     public bool StartWithWindows { get; set; } = true;
     public bool StartMinimized { get; set; } = true;
     public bool CloseToTray { get; set; } = true;

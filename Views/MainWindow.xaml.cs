@@ -51,6 +51,14 @@ public class VideoEntry : INotifyPropertyChanged
     }
 
     public Visibility ActiveVisibility => IsActive ? Visibility.Visible : Visibility.Collapsed;
+    public string InUseLabel => Loc.T("EN USO", "IN USE");
+    public string UseAsWallpaperLabel => Loc.T("Usar como fondo", "Use as wallpaper");
+
+    public void NotifyLanguageChanged()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(InUseLabel)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(UseAsWallpaperLabel)));
+    }
 
     public ImageSource? Thumb
     {
@@ -277,9 +285,11 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Elige uno o varios vídeos",
+            Title = Loc.T("Elige uno o varios vídeos", "Choose one or more videos"),
             Multiselect = true,
-            Filter = "Vídeos|*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm|Todos los archivos|*.*"
+            Filter = Loc.T(
+                "Vídeos|*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm|Todos los archivos|*.*",
+                "Videos|*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm|All files|*.*")
         };
         if (dialog.ShowDialog(this) == true)
             AddFiles(dialog.FileNames);
@@ -545,7 +555,7 @@ public partial class MainWindow : Window
     private void OnStatusChanged(string status)
     {
         TxtStatus.Text = status;
-        TxtPause.Text = _m.ManualPause ? "Reanudar" : "Pausar";
+        TxtPause.Text = _m.ManualPause ? Loc.T("Reanudar", "Resume") : Loc.T("Pausar", "Pause");
         PauseIcon.Data = (Geometry)FindResource(_m.ManualPause ? "IcoPlay" : "IcoPause");
         BtnPause.IsEnabled = _m.HasWallpaper;
         BtnStop.IsEnabled = _m.HasWallpaper;
@@ -638,6 +648,8 @@ public partial class MainWindow : Window
         ChkStartup.IsChecked = _s.StartWithWindows;
         ChkStartMin.IsChecked = _s.StartMinimized;
         ChkCloseTray.IsChecked = _s.CloseToTray;
+        SetSeg(SegLanguage, string.Equals(_s.Language, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "es");
+        ApplyLocalization();
 
         UpdateLabels();
         RenderMonitorCanvas();
@@ -668,6 +680,168 @@ public partial class MainWindow : Window
         _s.StartWithWindows = ChkStartup.IsChecked == true;
         _s.StartMinimized = ChkStartMin.IsChecked == true;
         _s.CloseToTray = ChkCloseTray.IsChecked == true;
+    }
+
+    private void OnLanguageChanged(object sender, RoutedEventArgs e)
+    {
+        if (!_ready) return;
+        string lang = GetSeg(SegLanguage);
+        if (string.IsNullOrEmpty(lang)) return;
+        _s.Language = lang;
+        Loc.SetLanguage(lang);
+        SettingsService.Save(_s);
+        ApplyLocalization();
+    }
+
+    private void ApplyLocalization()
+    {
+        // Sidebar & Window
+        TxtAppSub.Text = Loc.T("Fondos animados", "Live wallpapers");
+        TxtNavLib.Text = Loc.T("Biblioteca", "Library");
+        TxtNavSched.Text = Loc.T("Programación", "Schedule");
+        TxtNavPlay.Text = Loc.T("Reproducción", "Playback");
+        TxtNavPerf.Text = Loc.T("Rendimiento", "Performance");
+        TxtNavPause.Text = Loc.T("Pausa automática", "Auto-pause");
+        TxtNavGeneral.Text = Loc.T("General", "General");
+        TxtStatusHeader.Text = Loc.T("ESTADO", "STATUS");
+        BtnWinMin.ToolTip = Loc.T("Minimizar", "Minimize");
+        BtnWinClose.ToolTip = Loc.T("Cerrar", "Close");
+        TxtDropHint.Text = Loc.T("Suelta para añadir a tu biblioteca", "Drop to add to your library");
+
+        // Biblioteca / Library
+        TxtLibTitle.Text = Loc.T("Biblioteca", "Library");
+        TxtLibSub.Text = Loc.T(
+            "Tus vídeos. Doble clic o el botón ▶ de cada miniatura para usarlo como fondo.",
+            "Your videos. Double-click or press ▶ on any thumbnail to set it as wallpaper.");
+        TxtAddVideo.Text = Loc.T("Añadir vídeo", "Add video");
+        TxtEmptyTitle.Text = Loc.T("Arrastra aquí tus vídeos", "Drag your videos here");
+        TxtEmptySub.Text = Loc.T(
+            "MP4, MKV, WebM, MOV, AVI… Recomendado: MP4 (H.264).",
+            "MP4, MKV, WebM, MOV, AVI… Recommended: MP4 (H.264).");
+        BtnEmptyChoose.Content = Loc.T("Elegir vídeos…", "Choose videos…");
+        TxtBtnUse.Text = Loc.T("Usar como fondo", "Use as wallpaper");
+        TxtBtnRemove.Text = Loc.T("Quitar de la lista", "Remove from list");
+        TxtBtnStop.Text = Loc.T("Detener fondo", "Stop wallpaper");
+        foreach (var item in _items) item.NotifyLanguageChanged();
+
+        // Programación / Schedule
+        TxtSchedTitle.Text = Loc.T("Programación", "Schedule");
+        TxtSchedSub.Text = Loc.T(
+            "Cambia el fondo solo: según la hora (día y noche) o rotando entre tus vídeos.",
+            "Change wallpaper automatically: by time of day (day & night) or rotating through your videos.");
+        TxtSchedAutoTitle.Text = Loc.T("Cambiar el fondo automáticamente", "Change wallpaper automatically");
+        TxtSchedAutoHint.Text = Loc.T(
+            "Cada franja dura hasta que empieza la siguiente, y la última llega hasta la primera del día siguiente.",
+            "Each slot lasts until the next one starts, and the last one wraps around to the next day.");
+        TxtSchedModeTitle.Text = Loc.T("Modo", "Mode");
+        TxtSchedModeHint.Text = Loc.T(
+            "Franjas: a horas exactas. Rotación: cada cierto tiempo, en orden aleatorio.",
+            "Slots: at exact times. Rotation: every set interval, in random order.");
+        RbSchedSlots.Content = Loc.T("Franjas horarias", "Time slots");
+        RbSchedRot.Content = Loc.T("Rotación aleatoria", "Random rotation");
+        TxtRotEveryTitle.Text = Loc.T("Cambiar cada", "Change every");
+        TxtRotEveryHint.Text = Loc.T(
+            "Usa todos los vídeos de la biblioteca. No se repite ninguno hasta que han salido todos.",
+            "Uses all videos in your library. None repeats until all have played.");
+        TxtRotUnit.Text = Loc.T("horas", "hours");
+        BtnRotateNow.Content = Loc.T("Cambiar ahora", "Change now");
+        TxtSlotsTitle.Text = Loc.T("Franjas horarias", "Time slots");
+        TxtSlotsHint.Text = Loc.T(
+            "Elige la hora de inicio (24 h) con − y + (horas y minutos de 5 en 5) y el vídeo de la franja.",
+            "Set the start time (24 h) with − and + (hours and 5-minute steps) and pick the video for each slot.");
+        BtnSlotsPreset.Content = Loc.T("Día y noche", "Day & night");
+        BtnAddSlot.Content = Loc.T("+ Añadir franja", "+ Add slot");
+        EmptySlots.Text = Loc.T(
+            "Todavía no hay franjas. Pulsa «Día y noche» para empezar con dos (07:00 y 20:00) o añade las tuyas.",
+            "No slots yet. Click \"Day & night\" to start with two (07:00 and 20:00) or add your own.");
+
+        // Reproducción / Playback
+        TxtPlayTitle.Text = Loc.T("Reproducción", "Playback");
+        TxtPlaySub.Text = Loc.T("Cómo se muestra el vídeo en tu escritorio.", "How the video is displayed on your desktop.");
+        TxtMuteTitle.Text = Loc.T("Silenciar", "Mute");
+        TxtMuteHint.Text = Loc.T("Los fondos suelen ir sin sonido.", "Wallpapers are usually muted.");
+        TxtVolTitle.Text = Loc.T("Volumen", "Volume");
+        TxtSpeedTitle.Text = Loc.T("Velocidad", "Speed");
+        TxtSpeedHint.Text = Loc.T("Reducirla también baja un poco el consumo.", "Lowering it also reduces resource usage slightly.");
+        TxtFitTitle.Text = Loc.T("Ajuste de imagen", "Scaling mode");
+        TxtFitHint.Text = Loc.T("Rellenar recorta los bordes; Ajustar deja franjas negras.", "Fill crops the edges; Fit leaves black bars.");
+        RbFitFill.Content = Loc.T("Rellenar", "Fill");
+        RbFitFit.Content = Loc.T("Ajustar", "Fit");
+        RbFitStretch.Content = Loc.T("Estirar", "Stretch");
+        RbFitCenter.Content = Loc.T("Centrar", "Center");
+        TxtMonTitle.Text = Loc.T("Monitores", "Monitors");
+        TxtMonHint.Text = Loc.T(
+            "«Extender» continúa el vídeo por todos los monitores; un solo monitor consume menos.",
+            "\"Span\" stretches the video across all monitors; a single monitor uses fewer resources.");
+        RbMonAll.Content = Loc.T("Todos", "All");
+        RbMonSpan.Content = Loc.T("Extender", "Span");
+        RbMonPrimary.Content = Loc.T("Solo el principal", "Primary only");
+        TxtMonLayoutTitle.Text = Loc.T("Organizar monitores", "Arrange monitors");
+        TxtMonLayoutHint.Text = Loc.T(
+            "Arrastra cada pantalla para decidir qué parte del vídeo se muestra en ella.",
+            "Drag each screen to choose which part of the video it displays.");
+        BtnMonReset.Content = Loc.T("Restablecer", "Reset");
+
+        // Rendimiento / Performance
+        TxtPerfTitle.Text = Loc.T("Rendimiento", "Performance");
+        TxtPerfSub.Text = Loc.T("Controla cuántos recursos usa el fondo animado.", "Control how many resources the live wallpaper uses.");
+        TxtFpsTitle.Text = Loc.T("Límite de FPS del vídeo", "Video FPS limit");
+        TxtFpsHint.Text = Loc.T(
+            "Reduce los fotogramas por segundo del vídeo para gastar menos CPU y GPU. Solo baja: si el vídeo ya va a menos FPS que el límite, no se toca. Al cambiarlo, el vídeo se reinicia.",
+            "Reduces video frame rate to use less CPU and GPU. Only caps downwards: videos already below the limit are untouched. Changing this restarts the video.");
+        RbFpsUnlimited.Content = Loc.T("Sin límite", "Unlimited");
+        TxtShrinkTitle.Text = Loc.T("Reducir el vídeo a la resolución de la pantalla", "Downscale video to screen resolution");
+        TxtShrinkHint.Text = Loc.T(
+            "Si el vídeo es mayor que tu pantalla (p. ej. 4K en un portátil), prepara una copia a su tamaño: menos carga de GPU y de memoria. Si cambias de monitor o de resolución, se prepara otra copia para el nuevo tamaño. No se aplica con el ajuste «Centrar».",
+            "If the video is larger than your screen (e.g. 4K on a laptop), prepares a copy at your screen size for lower GPU and memory load. Re-created if your monitor or resolution changes. Not applied with \"Center\".");
+        TxtPrioTitle.Text = Loc.T("Prioridad del proceso", "Process priority");
+        TxtPrioHint.Text = Loc.T("Baja evita que el fondo compita con tus juegos y programas.", "Low prevents the wallpaper from competing with your games and apps.");
+        RbPrioNormal.Content = Loc.T("Normal", "Normal");
+        RbPrioLow.Content = Loc.T("Baja", "Low");
+        RbPrioIdle.Content = Loc.T("Mínima", "Idle");
+        TxtIntervalTitle.Text = Loc.T("Frecuencia de comprobación", "Check interval");
+        TxtIntervalHint.Text = Loc.T("Cada cuánto se revisa si hay ventanas tapando el fondo.", "How often LiveWall checks if windows are covering the wallpaper.");
+        RbInt500.Content = Loc.T("0,5 s", "0.5 s");
+
+        // Pausa automática / Auto-pause
+        TxtPauseTitle.Text = Loc.T("Pausa automática", "Auto-pause");
+        TxtPauseSub.Text = Loc.T(
+            "Cuando el fondo no se ve, se pausa para no gastar CPU, GPU ni batería. Se reanuda solo.",
+            "When the wallpaper isn't visible, it pauses to save CPU, GPU, and battery. Resumes automatically.");
+        TxtPauseMaxTitle.Text = Loc.T("Pausar con una ventana maximizada", "Pause on maximized window");
+        TxtPauseMaxHint.Text = Loc.T("Se comprueba monitor a monitor: solo se pausa el que está tapado.", "Checked per monitor: only the covered monitor pauses.");
+        TxtPauseFullTitle.Text = Loc.T("Pausar con aplicaciones a pantalla completa", "Pause on fullscreen apps");
+        TxtPauseFullHint.Text = Loc.T("Juegos, vídeos en pantalla completa, presentaciones…", "Games, fullscreen videos, presentations…");
+        TxtPauseBatTitle.Text = Loc.T("Pausar con batería", "Pause on battery");
+        TxtPauseBatHint.Text = Loc.T("En portátiles desenchufados. No afecta a equipos de sobremesa.", "On unplugged laptops. Does not affect desktop PCs.");
+        TxtPauseSaverTitle.Text = Loc.T("Pausar con el ahorro de batería", "Pause on battery saver");
+        TxtPauseSaverHint.Text = Loc.T(
+            "Cuando Windows está en ahorro de batería o en modo «Mejor eficiencia energética». No es lo mismo que estar desenchufado.",
+            "When Windows Battery Saver or \"Best power efficiency\" mode is active. Not the same as simply being unplugged.");
+        TxtPauseLockTitle.Text = Loc.T("Pausar con la sesión bloqueada", "Pause when session is locked");
+        TxtIgnoredTitle.Text = Loc.T("Programas que no deben pausar el fondo", "Apps that should not pause the wallpaper");
+        TxtIgnoredHint.Text = Loc.T(
+            "Nombres de proceso separados por comas (sin .exe), p. ej. Rainmeter, Widgets.",
+            "Comma-separated process names (without .exe), e.g. Rainmeter, Widgets.");
+
+        // General
+        TxtGeneralTitle.Text = Loc.T("General", "General");
+        TxtGeneralSub.Text = Loc.T(
+            "LiveWall sigue funcionando en segundo plano desde el icono de la bandeja del sistema.",
+            "LiveWall keeps running in the background from the system tray icon.");
+        TxtLangTitle.Text = Loc.T("Idioma", "Language");
+        TxtLangHint.Text = Loc.T("Elige el idioma de la interfaz.", "Choose the interface language.");
+        TxtStartupTitle.Text = Loc.T("Iniciar con Windows", "Start with Windows");
+        TxtStartMinTitle.Text = Loc.T("Arrancar minimizado", "Start minimized");
+        TxtStartMinHint.Text = Loc.T("Al iniciar con Windows, solo aparece el icono de la bandeja.", "When starting with Windows, only the tray icon appears.");
+        TxtCloseTrayTitle.Text = Loc.T("Cerrar la ventana la envía a la bandeja", "Closing the window sends it to tray");
+        TxtCloseTrayHint.Text = Loc.T("Si lo desactivas, cerrar la ventana cierra LiveWall.", "If disabled, closing the window exits LiveWall.");
+        TxtOpenData.Text = Loc.T("Abrir carpeta de datos y log", "Open data & log folder");
+        TxtExitApp.Text = Loc.T("Salir de LiveWall", "Exit LiveWall");
+
+        RenderSlots();
+        _m.RefreshStatus();
+        OnStatusChanged(_m.Status);
     }
 
     private void UpdateLabels()
@@ -826,20 +1000,27 @@ public partial class MainWindow : Window
     {
         if (_s.Library.Count == 0)
         {
-            TxtSchedNote.Text = TxtRotNote.Text = "Añade primero vídeos a la biblioteca para poder programarlos.";
+            TxtSchedNote.Text = TxtRotNote.Text = Loc.T(
+                "Añade primero vídeos a la biblioteca para poder programarlos.",
+                "Add videos to your library first to schedule them.");
             return;
         }
 
-        TxtRotNote.Text = !_s.ScheduleEnabled ? "La programación está desactivada."
+        TxtRotNote.Text = !_s.ScheduleEnabled ? Loc.T("La programación está desactivada.", "Schedule is disabled.")
             : _s.RotationNextChange > DateTime.Now
-                ? $"Próximo cambio a las {_s.RotationNextChange:HH:mm}" + (_s.RotationNextChange.Date != DateTime.Today ? $" ({_s.RotationNextChange:dd/MM})" : "")
-                    + $". Faltan {_s.RotationQueue.Count} vídeo(s) para completar el ciclo."
+                ? Loc.T(
+                    $"Próximo cambio a las {_s.RotationNextChange:HH:mm}" + (_s.RotationNextChange.Date != DateTime.Today ? $" ({_s.RotationNextChange:dd/MM})" : "")
+                        + $". Faltan {_s.RotationQueue.Count} vídeo(s) para completar el ciclo.",
+                    $"Next change at {_s.RotationNextChange:HH:mm}" + (_s.RotationNextChange.Date != DateTime.Today ? $" ({_s.RotationNextChange:dd/MM})" : "")
+                        + $". {_s.RotationQueue.Count} video(s) left in this cycle.")
                 : "";
 
         var active = _s.ScheduleEnabled ? ScheduleHelper.GetActive(_s.Schedule, DateTime.Now.TimeOfDay) : null;
         TxtSchedNote.Text = active == null
-            ? (_s.ScheduleEnabled ? "" : "La programación está desactivada.")
-            : $"Ahora toca: {Path.GetFileNameWithoutExtension(active.Value.Slot.Video)} (desde las {ScheduleHelper.Format(active.Value.Start)}).";
+            ? (_s.ScheduleEnabled ? "" : Loc.T("La programación está desactivada.", "Schedule is disabled."))
+            : Loc.T(
+                $"Ahora toca: {Path.GetFileNameWithoutExtension(active.Value.Slot.Video)} (desde las {ScheduleHelper.Format(active.Value.Start)}).",
+                $"Now playing: {Path.GetFileNameWithoutExtension(active.Value.Slot.Video)} (since {ScheduleHelper.Format(active.Value.Start)}).");
     }
 
     private void RenderSlots()
@@ -851,11 +1032,11 @@ public partial class MainWindow : Window
         {
             var slot = _s.Schedule[i];
             string range;
-            if (_s.Schedule.Count == 1) range = "todo el día";
+            if (_s.Schedule.Count == 1) range = Loc.T("todo el día", "all day");
             else
             {
                 var next = _s.Schedule[(i + 1) % _s.Schedule.Count];
-                range = "hasta las " + next.Start;
+                range = Loc.T("hasta las ", "until ") + next.Start;
             }
             SlotsPanel.Children.Add(BuildSlotRow(slot, range));
         }
@@ -895,8 +1076,8 @@ public partial class MainWindow : Window
         UIElement Part(string text, bool hours)
         {
             var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var minus = new Button { Style = (Style)FindResource("Btn"), Content = "−", Padding = new Thickness(10, 4, 10, 4), ToolTip = hours ? "Una hora menos" : "5 minutos menos" };
-            var plus = new Button { Style = (Style)FindResource("Btn"), Content = "+", Padding = new Thickness(10, 4, 10, 4), ToolTip = hours ? "Una hora más" : "5 minutos más" };
+            var minus = new Button { Style = (Style)FindResource("Btn"), Content = "−", Padding = new Thickness(10, 4, 10, 4), ToolTip = hours ? Loc.T("Una hora menos", "One hour less") : Loc.T("5 minutos menos", "5 minutes less") };
+            var plus = new Button { Style = (Style)FindResource("Btn"), Content = "+", Padding = new Thickness(10, 4, 10, 4), ToolTip = hours ? Loc.T("Una hora más", "One hour more") : Loc.T("5 minutos más", "5 minutes more") };
             minus.Click += (_, _) => Move(hours, false);
             plus.Click += (_, _) => Move(hours, true);
             sp.Children.Add(minus);
@@ -936,8 +1117,8 @@ public partial class MainWindow : Window
         grid.Children.Add(lbl);
 
         // Vídeo de la franja (lista desplegable con la biblioteca)
-        string name = string.IsNullOrEmpty(slot.Video) ? "Elegir vídeo…"
-            : (File.Exists(slot.Video) ? "" : "(no encontrado) ") + Path.GetFileNameWithoutExtension(slot.Video);
+        string name = string.IsNullOrEmpty(slot.Video) ? Loc.T("Elegir vídeo…", "Choose video…")
+            : (File.Exists(slot.Video) ? "" : Loc.T("(no encontrado) ", "(not found) ")) + Path.GetFileNameWithoutExtension(slot.Video);
         var pick = new Button
         {
             Style = (Style)FindResource("Btn"),
@@ -992,7 +1173,7 @@ public partial class MainWindow : Window
             Style = (Style)FindResource("Btn"),
             Content = "✕",
             Padding = new Thickness(13, 8, 13, 8),
-            ToolTip = "Quitar franja"
+            ToolTip = Loc.T("Quitar franja", "Remove slot")
         };
         del.Click += (_, _) =>
         {

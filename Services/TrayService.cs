@@ -17,17 +17,26 @@ public sealed class TrayService : IDisposable
         _isPaused = isPaused;
 
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Abrir LiveWall", null, (_, _) => open());
+        var openItem = new Forms.ToolStripMenuItem(Loc.T("Abrir LiveWall", "Open LiveWall"), null, (_, _) => open());
+        menu.Items.Add(openItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
 
-        _pauseItem = new Forms.ToolStripMenuItem("Pausar");
+        _pauseItem = new Forms.ToolStripMenuItem(Loc.T("Pausar", "Pause"));
         _pauseItem.Click += (_, _) => togglePause();
         menu.Items.Add(_pauseItem);
 
-        menu.Items.Add("Detener fondo animado", null, (_, _) => stop());
+        var stopItem = new Forms.ToolStripMenuItem(Loc.T("Detener fondo animado", "Stop live wallpaper"), null, (_, _) => stop());
+        menu.Items.Add(stopItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Salir", null, (_, _) => exit());
-        menu.Opening += (_, _) => _pauseItem.Text = _isPaused() ? "Reanudar" : "Pausar";
+        var exitItem = new Forms.ToolStripMenuItem(Loc.T("Salir", "Exit"), null, (_, _) => exit());
+        menu.Items.Add(exitItem);
+        menu.Opening += (_, _) =>
+        {
+            openItem.Text = Loc.T("Abrir LiveWall", "Open LiveWall");
+            _pauseItem.Text = _isPaused() ? Loc.T("Reanudar", "Resume") : Loc.T("Pausar", "Pause");
+            stopItem.Text = Loc.T("Detener fondo animado", "Stop live wallpaper");
+            exitItem.Text = Loc.T("Salir", "Exit");
+        };
 
         _icon = new Forms.NotifyIcon
         {

@@ -32,6 +32,7 @@ public static class SettingsService
         catch (Exception ex)
         {
             Logger.Write("No se pudo leer settings.json: " + ex.Message);
+            try { if (File.Exists(FilePath)) File.Copy(FilePath, FilePath + ".bak", overwrite: true); } catch { }
             settings = new AppSettings();
         }
 

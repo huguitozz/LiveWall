@@ -83,7 +83,7 @@
                     <StackPanel Margin="13,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="LiveWall" FontFamily="Segoe UI Variable Display, Segoe UI"
                                    FontSize="20" FontWeight="Bold"/>
-                        <TextBlock Text="Fondos animados" Foreground="{StaticResource FgDim}" FontSize="11.5"/>
+                        <TextBlock x:Name="TxtAppSub" Text="Fondos animados" Foreground="{StaticResource FgDim}" FontSize="11.5"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -109,37 +109,37 @@
                         <RadioButton GroupName="Nav" Tag="lib" IsChecked="True" Style="{StaticResource NavButton}" Click="Nav_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoLib}"/></Viewbox>
-                                <TextBlock Text="Biblioteca" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtNavLib" Text="Biblioteca" Margin="13,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton GroupName="Nav" Tag="sched" Style="{StaticResource NavButton}" Click="Nav_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoClock}"/></Viewbox>
-                                <TextBlock Text="Programación" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtNavSched" Text="Programación" Margin="13,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton GroupName="Nav" Tag="play" Style="{StaticResource NavButton}" Click="Nav_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPlayCircle}"/></Viewbox>
-                                <TextBlock Text="Reproducción" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtNavPlay" Text="Reproducción" Margin="13,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton GroupName="Nav" Tag="perf" Style="{StaticResource NavButton}" Click="Nav_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoBolt}"/></Viewbox>
-                                <TextBlock Text="Rendimiento" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtNavPerf" Text="Rendimiento" Margin="13,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton GroupName="Nav" Tag="pause" Style="{StaticResource NavButton}" Click="Nav_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPauseBars}"/></Viewbox>
-                                <TextBlock Text="Pausa automática" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtNavPause" Text="Pausa automática" Margin="13,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton GroupName="Nav" Tag="general" Style="{StaticResource NavButton}" Click="Nav_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="20" Height="20"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoSliders}"/></Viewbox>
-                                <TextBlock Text="General" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtNavGeneral" Text="General" Margin="13,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                     </StackPanel>
@@ -179,7 +179,7 @@
                                 </Ellipse>
                             </Grid>
                             <StackPanel Grid.Column="1">
-                                <TextBlock Text="ESTADO" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource FgDim}"/>
+                                <TextBlock x:Name="TxtStatusHeader" Text="ESTADO" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource FgDim}"/>
                                 <TextBlock x:Name="TxtStatus" Text="Sin fondo animado" TextWrapping="Wrap" Margin="0,2,0,0"
                                            FontWeight="SemiBold"/>
                             </StackPanel>
@@ -215,15 +215,15 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Style="{StaticResource H1}" Text="Biblioteca"/>
-                        <TextBlock Style="{StaticResource Sub}"
+                        <TextBlock x:Name="TxtLibTitle" Style="{StaticResource H1}" Text="Biblioteca"/>
+                        <TextBlock x:Name="TxtLibSub" Style="{StaticResource Sub}"
                                    Text="Tus vídeos. Doble clic o el botón ▶ de cada miniatura para usarlo como fondo."/>
                     </StackPanel>
                     <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" VerticalAlignment="Top"
                             Padding="18,10" Click="AddVideos_Click">
                         <StackPanel Orientation="Horizontal">
                             <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPlus}"/></Viewbox>
-                            <TextBlock Text="Añadir vídeo" Margin="8,0,0,0"/>
+                            <TextBlock x:Name="TxtAddVideo" Text="Añadir vídeo" Margin="8,0,0,0"/>
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -290,13 +290,13 @@
                                                             </EventTrigger>
                                                         </Ellipse.Triggers>
                                                     </Ellipse>
-                                                    <TextBlock Text="EN USO" FontSize="10" FontWeight="Bold" Foreground="White" Margin="6,0,0,0"/>
+                                                    <TextBlock Text="{Binding InUseLabel}" FontSize="10" FontWeight="Bold" Foreground="White" Margin="6,0,0,0"/>
                                                 </StackPanel>
                                             </Border>
 
                                             <Button x:Name="PlayBtn" Style="{StaticResource TilePlay}" Opacity="0"
                                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,10"
-                                                    ToolTip="Usar como fondo" Click="TilePlay_Click">
+                                                    ToolTip="{Binding UseAsWallpaperLabel}" Click="TilePlay_Click">
                                                 <Viewbox Width="15" Height="15">
                                                     <Path Style="{StaticResource IcoSolid}" Data="{StaticResource IcoPlay}"/>
                                                 </Viewbox>
@@ -357,11 +357,11 @@
                                     <Path Style="{StaticResource Ico}" Data="{StaticResource IcoDownload}"/>
                                 </Viewbox>
                             </Border>
-                            <TextBlock Text="Arrastra aquí tus vídeos" FontSize="17" FontWeight="SemiBold"
+                            <TextBlock x:Name="TxtEmptyTitle" Text="Arrastra aquí tus vídeos" FontSize="17" FontWeight="SemiBold"
                                        HorizontalAlignment="Center" Margin="0,18,0,4"/>
-                            <TextBlock Text="MP4, MKV, WebM, MOV, AVI… Recomendado: MP4 (H.264)."
+                            <TextBlock x:Name="TxtEmptySub" Text="MP4, MKV, WebM, MOV, AVI… Recomendado: MP4 (H.264)."
                                        Foreground="{StaticResource FgDim}" HorizontalAlignment="Center" Margin="0,0,0,18"/>
-                            <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"
+                            <Button x:Name="BtnEmptyChoose" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"
                                     Padding="20,10" Content="Elegir vídeos…" Click="AddVideos_Click"/>
                         </StackPanel>
                     </Grid>
@@ -371,19 +371,19 @@
                     <Button x:Name="BtnUse" Style="{StaticResource Btn}" Click="SetWallpaper_Click" IsEnabled="False">
                         <StackPanel Orientation="Horizontal">
                             <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPlayCircle}"/></Viewbox>
-                            <TextBlock Text="Usar como fondo" Margin="8,0,0,0"/>
+                            <TextBlock x:Name="TxtBtnUse" Text="Usar como fondo" Margin="8,0,0,0"/>
                         </StackPanel>
                     </Button>
                     <Button x:Name="BtnRemove" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="Remove_Click" IsEnabled="False">
                         <StackPanel Orientation="Horizontal">
                             <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoTrash}"/></Viewbox>
-                            <TextBlock Text="Quitar de la lista" Margin="8,0,0,0"/>
+                            <TextBlock x:Name="TxtBtnRemove" Text="Quitar de la lista" Margin="8,0,0,0"/>
                         </StackPanel>
                     </Button>
                     <Button x:Name="BtnStop" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="Stop_Click" IsEnabled="False">
                         <StackPanel Orientation="Horizontal">
                             <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoStop}"/></Viewbox>
-                            <TextBlock Text="Detener fondo" Margin="8,0,0,0"/>
+                            <TextBlock x:Name="TxtBtnStop" Text="Detener fondo" Margin="8,0,0,0"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -408,8 +408,8 @@
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,10,8">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource H1}" Text="Programación"/>
-                        <TextBlock Style="{StaticResource Sub}" Text="Cambia el fondo solo: según la hora (día y noche) o rotando entre tus vídeos."/>
+                        <TextBlock x:Name="TxtSchedTitle" Style="{StaticResource H1}" Text="Programación"/>
+                        <TextBlock x:Name="TxtSchedSub" Style="{StaticResource Sub}" Text="Cambia el fondo solo: según la hora (día y noche) o rotando entre tus vídeos."/>
                     </StackPanel>
 
                     <ContentControl Style="{StaticResource Card}">
@@ -424,8 +424,8 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoClock}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Cambiar el fondo automáticamente"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Cada franja dura hasta que empieza la siguiente, y la última llega hasta la primera del día siguiente."/>
+                                <TextBlock x:Name="TxtSchedAutoTitle" Style="{StaticResource RowTitle}" Text="Cambiar el fondo automáticamente"/>
+                                <TextBlock x:Name="TxtSchedAutoHint" Style="{StaticResource Hint}" Text="Cada franja dura hasta que empieza la siguiente, y la última llega hasta la primera del día siguiente."/>
                             </StackPanel>
                             <CheckBox x:Name="ChkSchedule" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnScheduleToggle"/>
                         </Grid>
@@ -443,13 +443,13 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoSliders}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Modo"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Franjas: a horas exactas. Rotación: cada cierto tiempo, en orden aleatorio."/>
+                                <TextBlock x:Name="TxtSchedModeTitle" Style="{StaticResource RowTitle}" Text="Modo"/>
+                                <TextBlock x:Name="TxtSchedModeHint" Style="{StaticResource Hint}" Text="Franjas: a horas exactas. Rotación: cada cierto tiempo, en orden aleatorio."/>
                             </StackPanel>
                             <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
                                 <StackPanel x:Name="SegSchedMode" Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="Slots" Content="Franjas horarias" Click="OnScheduleMode"/>
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="Rotation" Content="Rotación aleatoria" Click="OnScheduleMode"/>
+                                    <RadioButton x:Name="RbSchedSlots" Style="{StaticResource SegButton}" Tag="Slots" Content="Franjas horarias" Click="OnScheduleMode"/>
+                                    <RadioButton x:Name="RbSchedRot" Style="{StaticResource SegButton}" Tag="Rotation" Content="Rotación aleatoria" Click="OnScheduleMode"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -466,14 +466,14 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource RowTitle}" Text="Cambiar cada"/>
-                                    <TextBlock Style="{StaticResource Hint}" Text="Usa todos los vídeos de la biblioteca. No se repite ninguno hasta que han salido todos."/>
+                                    <TextBlock x:Name="TxtRotEveryTitle" Style="{StaticResource RowTitle}" Text="Cambiar cada"/>
+                                    <TextBlock x:Name="TxtRotEveryHint" Style="{StaticResource Hint}" Text="Usa todos los vídeos de la biblioteca. No se repite ninguno hasta que han salido todos."/>
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="−" Tag="-1" Style="{StaticResource Btn}" Padding="14,6" FontSize="16" Click="RotStep_Click"/>
                                 <TextBlock x:Name="TxtRotHours" Grid.Column="2" Style="{StaticResource RowTitle}" Width="52"
                                            TextAlignment="Center" VerticalAlignment="Center"/>
                                 <Button Grid.Column="3" Content="+" Tag="1" Style="{StaticResource Btn}" Padding="14,6" FontSize="16" Click="RotStep_Click"/>
-                                <TextBlock Grid.Column="4" Style="{StaticResource Hint}" Text="horas" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtRotUnit" Grid.Column="4" Style="{StaticResource Hint}" Text="horas" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </Grid>
                             <Grid Margin="0,12,0,0">
                                 <Grid.ColumnDefinitions>
@@ -490,7 +490,7 @@
                                         <RadioButton Style="{StaticResource SegButton}" Tag="24" Content="24 h" Click="RotPreset_Click"/>
                                     </StackPanel>
                                 </Border>
-                                <Button Grid.Column="1" Content="Cambiar ahora" Style="{StaticResource Btn}" HorizontalAlignment="Right" Click="RotateNow_Click"/>
+                                <Button x:Name="BtnRotateNow" Grid.Column="1" Content="Cambiar ahora" Style="{StaticResource Btn}" HorizontalAlignment="Right" Click="RotateNow_Click"/>
                             </Grid>
                             <TextBlock x:Name="TxtRotNote" Style="{StaticResource Hint}" Margin="2,10,0,0" Foreground="{StaticResource AccentSoft}"/>
                         </StackPanel>
@@ -505,11 +505,11 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource RowTitle}" Text="Franjas horarias"/>
-                                    <TextBlock Style="{StaticResource Hint}" Text="Elige la hora de inicio (24 h) con − y + (horas y minutos de 5 en 5) y el vídeo de la franja."/>
+                                    <TextBlock x:Name="TxtSlotsTitle" Style="{StaticResource RowTitle}" Text="Franjas horarias"/>
+                                    <TextBlock x:Name="TxtSlotsHint" Style="{StaticResource Hint}" Text="Elige la hora de inicio (24 h) con − y + (horas y minutos de 5 en 5) y el vídeo de la franja."/>
                                 </StackPanel>
-                                <Button Grid.Column="1" Content="Día y noche" Style="{StaticResource Btn}" Margin="0,0,8,0" Click="SlotsPreset_Click"/>
-                                <Button Grid.Column="2" Content="+ Añadir franja" Style="{StaticResource Btn}" Click="AddSlot_Click"/>
+                                <Button x:Name="BtnSlotsPreset" Grid.Column="1" Content="Día y noche" Style="{StaticResource Btn}" Margin="0,0,8,0" Click="SlotsPreset_Click"/>
+                                <Button x:Name="BtnAddSlot" Grid.Column="2" Content="+ Añadir franja" Style="{StaticResource Btn}" Click="AddSlot_Click"/>
                             </Grid>
                             <StackPanel x:Name="SlotsPanel"/>
                             <TextBlock x:Name="EmptySlots" Style="{StaticResource Hint}" Margin="2,2,0,0"
@@ -525,8 +525,8 @@
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,10,8">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource H1}" Text="Reproducción"/>
-                        <TextBlock Style="{StaticResource Sub}" Text="Cómo se muestra el vídeo en tu escritorio."/>
+                        <TextBlock x:Name="TxtPlayTitle" Style="{StaticResource H1}" Text="Reproducción"/>
+                        <TextBlock x:Name="TxtPlaySub" Style="{StaticResource Sub}" Text="Cómo se muestra el vídeo en tu escritorio."/>
                     </StackPanel>
 
                     <ContentControl Style="{StaticResource Card}">
@@ -541,8 +541,8 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoVolume}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Silenciar"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Los fondos suelen ir sin sonido."/>
+                                <TextBlock x:Name="TxtMuteTitle" Style="{StaticResource RowTitle}" Text="Silenciar"/>
+                                <TextBlock x:Name="TxtMuteHint" Style="{StaticResource Hint}" Text="Los fondos suelen ir sin sonido."/>
                             </StackPanel>
                             <CheckBox x:Name="ChkMuted" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
                         </Grid>
@@ -559,7 +559,7 @@
                                     HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoVolume}"/></Viewbox>
                             </Border>
-                            <TextBlock Grid.Column="1" Style="{StaticResource RowTitle}" Text="Volumen" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtVolTitle" Grid.Column="1" Style="{StaticResource RowTitle}" Text="Volumen" VerticalAlignment="Center"/>
                             <StackPanel Grid.Column="2" Orientation="Horizontal">
                                 <Slider x:Name="SldVolume" Style="{StaticResource Sld}" Width="220"
                                         Minimum="0" Maximum="1" ValueChanged="OnSliderChanged"/>
@@ -581,8 +581,8 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoSpeed}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Velocidad"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Reducirla también baja un poco el consumo."/>
+                                <TextBlock x:Name="TxtSpeedTitle" Style="{StaticResource RowTitle}" Text="Velocidad"/>
+                                <TextBlock x:Name="TxtSpeedHint" Style="{StaticResource Hint}" Text="Reducirla también baja un poco el consumo."/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Orientation="Horizontal">
                                 <Slider x:Name="SldSpeed" Style="{StaticResource Sld}" Width="220"
@@ -606,15 +606,15 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFit}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Ajuste de imagen"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Rellenar recorta los bordes; Ajustar deja franjas negras."/>
+                                <TextBlock x:Name="TxtFitTitle" Style="{StaticResource RowTitle}" Text="Ajuste de imagen"/>
+                                <TextBlock x:Name="TxtFitHint" Style="{StaticResource Hint}" Text="Rellenar recorta los bordes; Ajustar deja franjas negras."/>
                             </StackPanel>
                             <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
                                 <StackPanel x:Name="SegFit" Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="Fill" Content="Rellenar" Click="OnChanged"/>
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="Fit" Content="Ajustar" Click="OnChanged"/>
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="Stretch" Content="Estirar" Click="OnChanged"/>
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="Center" Content="Centrar" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbFitFill" Style="{StaticResource SegButton}" Tag="Fill" Content="Rellenar" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbFitFit" Style="{StaticResource SegButton}" Tag="Fit" Content="Ajustar" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbFitStretch" Style="{StaticResource SegButton}" Tag="Stretch" Content="Estirar" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbFitCenter" Style="{StaticResource SegButton}" Tag="Center" Content="Centrar" Click="OnChanged"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -632,14 +632,14 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMonitor}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Monitores"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="«Extender» continúa el vídeo por todos los monitores; un solo monitor consume menos."/>
+                                <TextBlock x:Name="TxtMonTitle" Style="{StaticResource RowTitle}" Text="Monitores"/>
+                                <TextBlock x:Name="TxtMonHint" Style="{StaticResource Hint}" Text="«Extender» continúa el vídeo por todos los monitores; un solo monitor consume menos."/>
                             </StackPanel>
                             <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
                                 <StackPanel x:Name="SegMonitors" Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="All" Content="Todos" Click="OnChanged"/>
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="Span" Content="Extender" Click="OnChanged"/>
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="Primary" Content="Solo el principal" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbMonAll" Style="{StaticResource SegButton}" Tag="All" Content="Todos" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbMonSpan" Style="{StaticResource SegButton}" Tag="Span" Content="Extender" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbMonPrimary" Style="{StaticResource SegButton}" Tag="Primary" Content="Solo el principal" Click="OnChanged"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -653,10 +653,10 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource RowTitle}" Text="Organizar monitores"/>
-                                    <TextBlock Style="{StaticResource Hint}" Text="Arrastra cada pantalla para decidir qué parte del vídeo se muestra en ella."/>
+                                    <TextBlock x:Name="TxtMonLayoutTitle" Style="{StaticResource RowTitle}" Text="Organizar monitores"/>
+                                    <TextBlock x:Name="TxtMonLayoutHint" Style="{StaticResource Hint}" Text="Arrastra cada pantalla para decidir qué parte del vídeo se muestra en ella."/>
                                 </StackPanel>
-                                <Button Grid.Column="1" Content="Restablecer" Style="{StaticResource Btn}" Click="ResetMonitorLayout_Click"/>
+                                <Button x:Name="BtnMonReset" Grid.Column="1" Content="Restablecer" Style="{StaticResource Btn}" Click="ResetMonitorLayout_Click"/>
                             </Grid>
                             <Border Background="{StaticResource Inset}" CornerRadius="11" Padding="8">
                                 <Canvas x:Name="MonitorCanvas" Height="150" ClipToBounds="True"/>
@@ -671,8 +671,8 @@
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,10,8">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource H1}" Text="Rendimiento"/>
-                        <TextBlock Style="{StaticResource Sub}" Text="Controla cuántos recursos usa el fondo animado."/>
+                        <TextBlock x:Name="TxtPerfTitle" Style="{StaticResource H1}" Text="Rendimiento"/>
+                        <TextBlock x:Name="TxtPerfSub" Style="{StaticResource Sub}" Text="Controla cuántos recursos usa el fondo animado."/>
                     </StackPanel>
 
                     <ContentControl Style="{StaticResource Card}">
@@ -687,12 +687,12 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFps}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Límite de FPS del vídeo"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Reduce los fotogramas por segundo del vídeo para gastar menos CPU y GPU. Solo baja: si el vídeo ya va a menos FPS que el límite, no se toca. Al cambiarlo, el vídeo se reinicia."/>
+                                <TextBlock x:Name="TxtFpsTitle" Style="{StaticResource RowTitle}" Text="Límite de FPS del vídeo"/>
+                                <TextBlock x:Name="TxtFpsHint" Style="{StaticResource Hint}" Text="Reduce los fotogramas por segundo del vídeo para gastar menos CPU y GPU. Solo baja: si el vídeo ya va a menos FPS que el límite, no se toca. Al cambiarlo, el vídeo se reinicia."/>
                             </StackPanel>
                             <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1" VerticalAlignment="Center">
                                 <StackPanel x:Name="SegFps" Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="0" Content="Sin límite" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbFpsUnlimited" Style="{StaticResource SegButton}" Tag="0" Content="Sin límite" Click="OnChanged"/>
                                     <RadioButton Style="{StaticResource SegButton}" Tag="60" Content="60" Click="OnChanged"/>
                                     <RadioButton Style="{StaticResource SegButton}" Tag="30" Content="30" Click="OnChanged"/>
                                 </StackPanel>
@@ -712,8 +712,8 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMonitor}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Reducir el vídeo a la resolución de la pantalla"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Si el vídeo es mayor que tu pantalla (p. ej. 4K en un portátil), prepara una copia a su tamaño: menos carga de GPU y de memoria. Si cambias de monitor o de resolución, se prepara otra copia para el nuevo tamaño. No se aplica con el ajuste «Centrar»."/>
+                                <TextBlock x:Name="TxtShrinkTitle" Style="{StaticResource RowTitle}" Text="Reducir el vídeo a la resolución de la pantalla"/>
+                                <TextBlock x:Name="TxtShrinkHint" Style="{StaticResource Hint}" Text="Si el vídeo es mayor que tu pantalla (p. ej. 4K en un portátil), prepara una copia a su tamaño: menos carga de GPU y de memoria. Si cambias de monitor o de resolución, se prepara otra copia para el nuevo tamaño. No se aplica con el ajuste «Centrar»."/>
                             </StackPanel>
                             <CheckBox x:Name="ChkShrink" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
                         </Grid>
@@ -731,14 +731,14 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPrio}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Prioridad del proceso"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Baja evita que el fondo compita con tus juegos y programas."/>
+                                <TextBlock x:Name="TxtPrioTitle" Style="{StaticResource RowTitle}" Text="Prioridad del proceso"/>
+                                <TextBlock x:Name="TxtPrioHint" Style="{StaticResource Hint}" Text="Baja evita que el fondo compita con tus juegos y programas."/>
                             </StackPanel>
                             <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
                                 <StackPanel x:Name="SegPriority" Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="Normal" Content="Normal" Click="OnChanged"/>
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="BelowNormal" Content="Baja" Click="OnChanged"/>
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="Idle" Content="Mínima" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbPrioNormal" Style="{StaticResource SegButton}" Tag="Normal" Content="Normal" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbPrioLow" Style="{StaticResource SegButton}" Tag="BelowNormal" Content="Baja" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbPrioIdle" Style="{StaticResource SegButton}" Tag="Idle" Content="Mínima" Click="OnChanged"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -756,12 +756,12 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoClock}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Frecuencia de comprobación"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Cada cuánto se revisa si hay ventanas tapando el fondo."/>
+                                <TextBlock x:Name="TxtIntervalTitle" Style="{StaticResource RowTitle}" Text="Frecuencia de comprobación"/>
+                                <TextBlock x:Name="TxtIntervalHint" Style="{StaticResource Hint}" Text="Cada cuánto se revisa si hay ventanas tapando el fondo."/>
                             </StackPanel>
                             <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
                                 <StackPanel x:Name="SegInterval" Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource SegButton}" Tag="500" Content="0,5 s" Click="OnChanged"/>
+                                    <RadioButton x:Name="RbInt500" Style="{StaticResource SegButton}" Tag="500" Content="0,5 s" Click="OnChanged"/>
                                     <RadioButton Style="{StaticResource SegButton}" Tag="1000" Content="1 s" Click="OnChanged"/>
                                     <RadioButton Style="{StaticResource SegButton}" Tag="2000" Content="2 s" Click="OnChanged"/>
                                     <RadioButton Style="{StaticResource SegButton}" Tag="5000" Content="5 s" Click="OnChanged"/>
@@ -777,8 +777,8 @@
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,10,8">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource H1}" Text="Pausa automática"/>
-                        <TextBlock Style="{StaticResource Sub}" Text="Cuando el fondo no se ve, se pausa para no gastar CPU, GPU ni batería. Se reanuda solo."/>
+                        <TextBlock x:Name="TxtPauseTitle" Style="{StaticResource H1}" Text="Pausa automática"/>
+                        <TextBlock x:Name="TxtPauseSub" Style="{StaticResource Sub}" Text="Cuando el fondo no se ve, se pausa para no gastar CPU, GPU ni batería. Se reanuda solo."/>
                     </StackPanel>
 
                     <ContentControl Style="{StaticResource Card}">
@@ -793,8 +793,8 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMaximize}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Pausar con una ventana maximizada"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Se comprueba monitor a monitor: solo se pausa el que está tapado."/>
+                                <TextBlock x:Name="TxtPauseMaxTitle" Style="{StaticResource RowTitle}" Text="Pausar con una ventana maximizada"/>
+                                <TextBlock x:Name="TxtPauseMaxHint" Style="{StaticResource Hint}" Text="Se comprueba monitor a monitor: solo se pausa el que está tapado."/>
                             </StackPanel>
                             <CheckBox x:Name="ChkPauseMax" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
                         </Grid>
@@ -812,8 +812,8 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFullscreen}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Pausar con aplicaciones a pantalla completa"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Juegos, vídeos en pantalla completa, presentaciones…"/>
+                                <TextBlock x:Name="TxtPauseFullTitle" Style="{StaticResource RowTitle}" Text="Pausar con aplicaciones a pantalla completa"/>
+                                <TextBlock x:Name="TxtPauseFullHint" Style="{StaticResource Hint}" Text="Juegos, vídeos en pantalla completa, presentaciones…"/>
                             </StackPanel>
                             <CheckBox x:Name="ChkPauseFull" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
                         </Grid>
@@ -831,8 +831,8 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoBattery}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Pausar con batería"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="En portátiles desenchufados. No afecta a equipos de sobremesa."/>
+                                <TextBlock x:Name="TxtPauseBatTitle" Style="{StaticResource RowTitle}" Text="Pausar con batería"/>
+                                <TextBlock x:Name="TxtPauseBatHint" Style="{StaticResource Hint}" Text="En portátiles desenchufados. No afecta a equipos de sobremesa."/>
                             </StackPanel>
                             <CheckBox x:Name="ChkPauseBattery" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
                         </Grid>
@@ -850,8 +850,8 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoBolt}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Pausar con el ahorro de batería"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Cuando Windows está en ahorro de batería o en modo «Mejor eficiencia energética». No es lo mismo que estar desenchufado."/>
+                                <TextBlock x:Name="TxtPauseSaverTitle" Style="{StaticResource RowTitle}" Text="Pausar con el ahorro de batería"/>
+                                <TextBlock x:Name="TxtPauseSaverHint" Style="{StaticResource Hint}" Text="Cuando Windows está en ahorro de batería o en modo «Mejor eficiencia energética». No es lo mismo que estar desenchufado."/>
                             </StackPanel>
                             <CheckBox x:Name="ChkPauseBatterySaver" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
                         </Grid>
@@ -869,7 +869,7 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoLock}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Pausar con la sesión bloqueada"/>
+                                <TextBlock x:Name="TxtPauseLockTitle" Style="{StaticResource RowTitle}" Text="Pausar con la sesión bloqueada"/>
                             </StackPanel>
                             <CheckBox x:Name="ChkPauseLock" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
                         </Grid>
@@ -886,8 +886,8 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoBan}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Programas que no deben pausar el fondo"/>
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,10"
+                                <TextBlock x:Name="TxtIgnoredTitle" Style="{StaticResource RowTitle}" Text="Programas que no deben pausar el fondo"/>
+                                <TextBlock x:Name="TxtIgnoredHint" Style="{StaticResource Hint}" Margin="0,2,0,10"
                                            Text="Nombres de proceso separados por comas (sin .exe), p. ej. Rainmeter, Widgets."/>
                                 <TextBox x:Name="TxtIgnored" Style="{StaticResource Input}" LostFocus="OnChanged"/>
                             </StackPanel>
@@ -901,9 +901,33 @@
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,10,8">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource H1}" Text="General"/>
-                        <TextBlock Style="{StaticResource Sub}" Text="LiveWall sigue funcionando en segundo plano desde el icono de la bandeja del sistema."/>
+                        <TextBlock x:Name="TxtGeneralTitle" Style="{StaticResource H1}" Text="General"/>
+                        <TextBlock x:Name="TxtGeneralSub" Style="{StaticResource Sub}" Text="LiveWall sigue funcionando en segundo plano desde el icono de la bandeja del sistema."/>
                     </StackPanel>
+
+                    <ContentControl Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11" Background="#1B2036" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{StaticResource AccentSoft}">
+                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoSliders}"/></Viewbox>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtLangTitle" Style="{StaticResource RowTitle}" Text="Idioma"/>
+                                <TextBlock x:Name="TxtLangHint" Style="{StaticResource Hint}" Text="Elige el idioma de la interfaz."/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Background="{StaticResource Inset}" CornerRadius="11" Padding="1">
+                                <StackPanel x:Name="SegLanguage" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="es" Content="Español" Click="OnLanguageChanged"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Tag="en" Content="English" Click="OnLanguageChanged"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </ContentControl>
 
                     <ContentControl Style="{StaticResource Card}">
                         <Grid>
@@ -917,7 +941,7 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoPower}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Iniciar con Windows"/>
+                                <TextBlock x:Name="TxtStartupTitle" Style="{StaticResource RowTitle}" Text="Iniciar con Windows"/>
                             </StackPanel>
                             <CheckBox x:Name="ChkStartup" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
                         </Grid>
@@ -935,8 +959,8 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMin}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Arrancar minimizado"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Al iniciar con Windows, solo aparece el icono de la bandeja."/>
+                                <TextBlock x:Name="TxtStartMinTitle" Style="{StaticResource RowTitle}" Text="Arrancar minimizado"/>
+                                <TextBlock x:Name="TxtStartMinHint" Style="{StaticResource Hint}" Text="Al iniciar con Windows, solo aparece el icono de la bandeja."/>
                             </StackPanel>
                             <CheckBox x:Name="ChkStartMin" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
                         </Grid>
@@ -954,8 +978,8 @@
                                 <Viewbox Width="19" Height="19"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoTray}"/></Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource RowTitle}" Text="Cerrar la ventana la envía a la bandeja"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Si lo desactivas, cerrar la ventana cierra LiveWall."/>
+                                <TextBlock x:Name="TxtCloseTrayTitle" Style="{StaticResource RowTitle}" Text="Cerrar la ventana la envía a la bandeja"/>
+                                <TextBlock x:Name="TxtCloseTrayHint" Style="{StaticResource Hint}" Text="Si lo desactivas, cerrar la ventana cierra LiveWall."/>
                             </StackPanel>
                             <CheckBox x:Name="ChkCloseTray" Grid.Column="2" Style="{StaticResource Toggle}" Click="OnChanged"/>
                         </Grid>
@@ -965,13 +989,13 @@
                         <Button Style="{StaticResource Btn}" Click="OpenData_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoFolder}"/></Viewbox>
-                                <TextBlock Text="Abrir carpeta de datos y log" Margin="8,0,0,0"/>
+                                <TextBlock x:Name="TxtOpenData" Text="Abrir carpeta de datos y log" Margin="8,0,0,0"/>
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource Btn}" Margin="8,0,0,0" Click="Exit_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoExit}"/></Viewbox>
-                                <TextBlock Text="Salir de LiveWall" Margin="8,0,0,0"/>
+                                <TextBlock x:Name="TxtExitApp" Text="Salir de LiveWall" Margin="8,0,0,0"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -981,11 +1005,11 @@
 
         <!-- ============ Botones de ventana ============ -->
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-            <Button Style="{StaticResource WinBtn}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
+            <Button x:Name="BtnWinMin" Style="{StaticResource WinBtn}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
                     ToolTip="Minimizar" Click="Minimize_Click">
                 <Viewbox Width="14" Height="14"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoMin}"/></Viewbox>
             </Button>
-            <Button Style="{StaticResource WinClose}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
+            <Button x:Name="BtnWinClose" Style="{StaticResource WinClose}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
                     ToolTip="Cerrar" Click="Close_Click">
                 <Viewbox Width="14" Height="14"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoClose}"/></Viewbox>
             </Button>
@@ -1004,7 +1028,7 @@
                     </Border.Effect>
                     <Viewbox Width="40" Height="40"><Path Style="{StaticResource Ico}" Data="{StaticResource IcoDownload}"/></Viewbox>
                 </Border>
-                <TextBlock Text="Suelta para añadir a tu biblioteca" FontSize="21" FontWeight="SemiBold"
+                <TextBlock x:Name="TxtDropHint" Text="Suelta para añadir a tu biblioteca" FontSize="21" FontWeight="SemiBold"
                            HorizontalAlignment="Center" Margin="0,20,0,0"/>
             </StackPanel>
         </Grid>

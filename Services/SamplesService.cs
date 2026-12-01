@@ -61,4 +61,18 @@ public static class SamplesService
         }
         return result;
     }
+
+    /// <summary>Borra la carpeta Samples del directorio de la aplicación.</summary>
+    public static void DeleteSourceDir()
+    {
+        try
+        {
+            if (Directory.Exists(SourceDir))
+                Directory.Delete(SourceDir, recursive: true);
+        }
+        catch (Exception ex)
+        {
+            Logger.Write($"Ejemplos: no se pudo borrar «{SourceDir}»: {ex.Message}");
+        }
+    }
 }
