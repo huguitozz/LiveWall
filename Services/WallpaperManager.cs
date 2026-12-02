@@ -428,7 +428,7 @@ public sealed class WallpaperManager : IDisposable
         ApplyPriority();
     }
 
-    /// <summary>Aplica cambios de ajustes sin recargar el vídeo (salvo que cambie el motor, los FPS o el nº de monitores).</summary>
+    /// <summary>Aplica cambios de ajustes sin recargar el vídeo (salvo que cambien los FPS o el nº de monitores).</summary>
     public void ApplySettings()
     {
         RefreshIgnoredSet();

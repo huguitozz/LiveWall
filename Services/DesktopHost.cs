@@ -31,7 +31,7 @@ internal readonly struct HostInfo
 /// "Raised" (Windows 11 24H2 y posteriores; Progman tiene WS_EX_NOREDIRECTIONBITMAP y los iconos son
 /// hijos suyos): el anfitrión es una ventana layered (alpha 255) hija de Progman, justo debajo de
 /// SHELLDLL_DefView y por encima del WorkerW del fondo de Explorer. El contenido de vídeo va en una
-/// ventana HIJA de ese anfitrión (así es como lo hacen mpv, VLC y WebView2).
+/// ventana HIJA de ese anfitrión (así es como lo hace mpv).
 /// </summary>
 internal static class DesktopHost
 {

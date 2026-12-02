@@ -16,7 +16,7 @@
     <Version>1.5.0</Version>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 
-    <!-- LibVLC necesita proceso de 64 bits para copiar sus librerías nativas (carpeta libvlc\win-x64) -->
+    <!-- Compilación de 64 bits (mpv se distribuye como mpv.exe de 64 bits) -->
     <Platform>x64</Platform>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
