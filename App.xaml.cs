@@ -95,12 +95,12 @@ public partial class App : Application
         // Al cambiar de tema se repinta el menú de la bandeja y se regenera el icono (bandeja y ventana).
         ThemeService.Changed += () =>
         {
-            var themed = TrayService.CreateIcon();
             _tray?.ApplyTheme();
-            _tray?.SetIcon(themed);
+            _tray?.RefreshIcon();   // bandeja: icono del tema con su insignia de estado
             try
             {
-                var src = Imaging.CreateBitmapSourceFromHIcon(themed.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                using var plain = TrayService.CreateIcon();   // ventana: icono del tema sin insignia
+                var src = Imaging.CreateBitmapSourceFromHIcon(plain.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
                 src.Freeze();
                 AppIcon = src;
                 foreach (Window w in Windows) w.Icon = src;
@@ -108,7 +108,11 @@ public partial class App : Application
             catch { }
         };
 
-        Manager.StatusChanged += status => _tray?.SetTooltip("LiveWall - " + status);
+        Manager.StatusChanged += status =>
+        {
+            _tray?.SetTooltip("LiveWall - " + status);
+            _tray?.SetState(Manager.PlayState);
+        };
         Manager.ErrorOccurred += message => _tray?.Balloon("LiveWall", message);
 
         bool nothingConfigured = Settings.Library.Count == 0;

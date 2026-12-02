@@ -5,6 +5,9 @@ using Forms = System.Windows.Forms;
 
 namespace LiveWall.Services;
 
+/// <summary>Estado del fondo para la insignia del icono de la bandeja.</summary>
+public enum PlayState { None, Playing, Paused }
+
 /// <summary>Icono en la bandeja del sistema con menú contextual.</summary>
 public sealed class TrayService : IDisposable
 {
@@ -13,6 +16,7 @@ public sealed class TrayService : IDisposable
     private readonly Forms.ToolStripMenuItem _pauseItem;
     private readonly Func<bool> _isPaused;
     private Icon _currentIcon;
+    private PlayState _state = PlayState.None;
 
     public TrayService(Icon icon, Action open, Action togglePause, Func<bool> isPaused, Action stop, Action exit)
     {
@@ -69,6 +73,17 @@ public sealed class TrayService : IDisposable
     }
 
     /// <summary>Cambia el icono de la bandeja y libera el anterior (NotifyIcon no lo hace).</summary>
+    /// <summary>Actualiza la insignia del icono (▶ verde reproduciendo, ⏸ ámbar en pausa, nada sin fondo).</summary>
+    public void SetState(PlayState state)
+    {
+        if (state == _state) return;
+        _state = state;
+        SetIcon(CreateIcon(state));
+    }
+
+    /// <summary>Icono actual con la insignia de estado (tras cambiar de tema).</summary>
+    public void RefreshIcon() => SetIcon(CreateIcon(_state));
+
     public void SetIcon(Icon icon)
     {
         var old = _currentIcon;
@@ -95,7 +110,7 @@ public sealed class TrayService : IDisposable
     }
 
     /// <summary>Dibuja el icono de la app en tiempo de ejecución (no hace falta ningún .ico).</summary>
-    public static Icon CreateIcon()
+    public static Icon CreateIcon(PlayState state = PlayState.None)
     {
         using var bmp = new Bitmap(32, 32);
         using (var g = Graphics.FromImage(bmp))
@@ -106,7 +121,32 @@ public sealed class TrayService : IDisposable
                 ThemeService.D(theme.Grad1), ThemeService.D(theme.Grad2), 45f);
             g.FillEllipse(bg, 1, 1, 30, 30);
             using var white = new SolidBrush(Color.White);
-            g.FillPolygon(white, new[] { new Point(12, 9), new Point(12, 23), new Point(24, 16) });
+            if (state == PlayState.None)
+            {
+                g.FillPolygon(white, new[] { new Point(12, 9), new Point(12, 23), new Point(24, 16) });
+            }
+            else
+            {
+                // Con insignia, el triángulo se desplaza arriba a la izquierda para no chocar con ella.
+                g.FillPolygon(white, new[] { new Point(8, 6), new Point(8, 20), new Point(18, 13) });
+
+                // Insignia abajo a la derecha: aro oscuro + círculo de color + símbolo.
+                using var ring = new SolidBrush(Color.FromArgb(11, 13, 20));
+                g.FillEllipse(ring, 13, 13, 19, 19);
+                bool paused = state == PlayState.Paused;
+                using var fill = new SolidBrush(paused ? Color.FromArgb(255, 176, 32) : Color.FromArgb(61, 220, 132));
+                g.FillEllipse(fill, 15, 15, 15, 15);
+                using var glyph = new SolidBrush(Color.FromArgb(11, 13, 20));
+                if (paused)
+                {
+                    g.FillRectangle(glyph, 19f, 19f, 2.6f, 7f);
+                    g.FillRectangle(glyph, 24f, 19f, 2.6f, 7f);
+                }
+                else
+                {
+                    g.FillPolygon(glyph, new[] { new PointF(20f, 19f), new PointF(20f, 26f), new PointF(26.5f, 22.5f) });
+                }
+            }
         }
 
         IntPtr handle = bmp.GetHicon();

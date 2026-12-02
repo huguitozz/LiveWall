@@ -213,6 +213,7 @@ public partial class MainWindow : Window
         _m.StatusChanged -= OnStatusChanged;
         _m.ErrorOccurred -= OnError;
         _m.LibraryChanged -= OnLibraryChanged;
+        CommitPending(refresh: false);   // si se cierra con un borrado pendiente, se confirma
         base.OnClosed(e);
 
         if (!App.IsExiting)
@@ -690,21 +691,129 @@ public partial class MainWindow : Window
             if (ask != MessageBoxResult.Yes) return;
         }
 
-        bool removedCurrent = false;
+        // Si había un aviso anterior pendiente, se confirma ya (el nuevo se puede deshacer por separado).
+        CommitPending();
+
+        var items = new List<(string Path, int Index)>();
         foreach (var entry in toRemove)
         {
-            _s.Library.RemoveAll(x => string.Equals(x, entry.FullPath, StringComparison.OrdinalIgnoreCase));
-            if (string.Equals(_s.CurrentVideo, entry.FullPath, StringComparison.OrdinalIgnoreCase))
-                removedCurrent = true;
-            _m.ForgetVideo(entry.FullPath);   // borra miniatura, copias optimizadas y datos del vídeo
+            int idx = _s.Library.FindIndex(x => string.Equals(x, entry.FullPath, StringComparison.OrdinalIgnoreCase));
+            if (idx >= 0) items.Add((entry.FullPath, idx));
+        }
+        if (items.Count == 0) return;
+
+        string? removedCurrentPath = null;
+        foreach (var (path, _) in items)
+        {
+            _s.Library.RemoveAll(x => string.Equals(x, path, StringComparison.OrdinalIgnoreCase));
+            if (string.Equals(_s.CurrentVideo, path, StringComparison.OrdinalIgnoreCase))
+                removedCurrentPath = path;
         }
 
-        if (removedCurrent)
+        if (removedCurrentPath != null)
             _m.Apply(null);
         else
             SettingsService.Save(_s);
 
         RefreshLibrary();
+
+        // El borrado de miniaturas, copias y referencias se hace al terminar los 3 s, salvo que se pulse «Deshacer».
+        _pending = new PendingRemoval(items, removedCurrentPath);
+        ShowUndoToast(items.Count);
+    }
+
+    // ---- Quitar con «Deshacer»
+
+    private sealed record PendingRemoval(List<(string Path, int Index)> Items, string? CurrentPath);
+
+    private PendingRemoval? _pending;
+    private DispatcherTimer? _undoTimer;
+    private static readonly TimeSpan UndoTime = TimeSpan.FromSeconds(3);
+
+    private void ShowUndoToast(int count)
+    {
+        TxtUndo.Text = count == 1
+            ? Loc.T("Vídeo quitado", "Video removed")
+            : Loc.T($"{count} vídeos quitados", $"{count} videos removed");
+        BtnUndo.Content = Loc.T("Deshacer", "Undo");
+
+        UndoToast.Visibility = Visibility.Visible;
+        UndoToast.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
+        UndoShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(22, 0, TimeSpan.FromMilliseconds(260))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        });
+        // La barra se vacía en los 3 s que quedan para deshacer.
+        UndoScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1, 0, UndoTime));
+
+        if (_undoTimer == null)
+        {
+            _undoTimer = new DispatcherTimer { Interval = UndoTime };
+            _undoTimer.Tick += (_, _) =>
+            {
+                _undoTimer.Stop();
+                CommitPending();
+                HideUndoToast();
+            };
+        }
+        _undoTimer.Stop();
+        _undoTimer.Start();
+    }
+
+    private void HideUndoToast()
+    {
+        var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(180));
+        fade.Completed += (_, _) =>
+        {
+            if (_pending == null) UndoToast.Visibility = Visibility.Collapsed;
+        };
+        UndoToast.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private void Undo_Click(object sender, RoutedEventArgs e)
+    {
+        var p = _pending;
+        if (p == null) return;
+        _pending = null;
+        _undoTimer?.Stop();
+        HideUndoToast();
+
+        // Se reinsertan en su posición original (en orden ascendente, así quedan donde estaban).
+        foreach (var (path, index) in p.Items.OrderBy(i => i.Index))
+        {
+            if (!_s.Library.Contains(path, StringComparer.OrdinalIgnoreCase))
+                _s.Library.Insert(Math.Min(index, _s.Library.Count), path);
+        }
+
+        if (p.CurrentPath != null)
+            _m.Apply(p.CurrentPath);   // volvía a ser el fondo en uso
+        else
+            SettingsService.Save(_s);
+
+        RefreshLibrary();
+    }
+
+    /// <summary>Confirma el borrado pendiente: ahora sí se eliminan miniaturas, copias y referencias del vídeo.</summary>
+    private void CommitPending(bool refresh = true)
+    {
+        var p = _pending;
+        if (p == null) return;
+        _pending = null;
+        _undoTimer?.Stop();
+
+        foreach (var (path, _) in p.Items)
+        {
+            // Si se volvió a añadir mientras tanto, no se borra nada.
+            if (!_s.Library.Contains(path, StringComparer.OrdinalIgnoreCase))
+                _m.ForgetVideo(path);
+        }
+
+        if (refresh)
+        {
+            RenderSlots();
+            RenderPool();
+            UpdateScheduleNote();
+        }
     }
 
     private void Stop_Click(object sender, RoutedEventArgs e)

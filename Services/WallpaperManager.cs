@@ -62,6 +62,12 @@ public sealed class WallpaperManager : IDisposable
     public string Status { get; private set; } = "Sin fondo animado";
     public bool HasWallpaper => _windows.Count > 0;
 
+    private bool _lastPaused;
+
+    /// <summary>Estado para el icono de la bandeja: sin fondo / reproduciendo / en pausa.</summary>
+    public PlayState PlayState =>
+        !HasWallpaper || _loadFailed ? PlayState.None : (_lastPaused ? PlayState.Paused : PlayState.Playing);
+
     public event Action<string>? StatusChanged;
     public event Action<string>? ErrorOccurred;
 
@@ -619,6 +625,8 @@ public sealed class WallpaperManager : IDisposable
                 _playbacks[i].SetPaused(pause);
             }
         }
+
+        _lastPaused = globalReason != null || allCovered;
 
         if (_loadFailed)
             SetStatus(Loc.T("Error al cargar el vídeo", "Error loading video"));

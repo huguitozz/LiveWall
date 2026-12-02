@@ -1108,5 +1108,31 @@
                            HorizontalAlignment="Center" Margin="0,20,0,0"/>
             </StackPanel>
         </Grid>
+        <!-- ============ Aviso inferior con «Deshacer» (3 s) ============ -->
+        <Border x:Name="UndoToast" Grid.Column="1" Visibility="Collapsed" Opacity="0"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,26" Panel.ZIndex="60"
+                CornerRadius="13" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Accent}" BorderThickness="1"
+                Padding="18,12,12,12" MinWidth="300">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="UndoShift" Y="0"/>
+            </Border.RenderTransform>
+            <Border.Effect>
+                <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="4" Opacity="0.45"/>
+            </Border.Effect>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <TextBlock x:Name="TxtUndo" VerticalAlignment="Center" Margin="0,0,22,0" FontSize="13.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Fg}" Text="Vídeo quitado"/>
+                    <Button x:Name="BtnUndo" Style="{StaticResource Btn}" Padding="14,6" Content="Deshacer" Click="Undo_Click"/>
+                </StackPanel>
+                <Border Height="3" CornerRadius="2" Background="{DynamicResource Track}" ClipToBounds="True">
+                    <Border Background="{DynamicResource AccentGrad}" CornerRadius="2" RenderTransformOrigin="0,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="UndoScale" ScaleX="1"/>
+                        </Border.RenderTransform>
+                    </Border>
+                </Border>
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>
