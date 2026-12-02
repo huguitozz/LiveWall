@@ -1,15 +1,22 @@
 using System;
+using System.Runtime;
 
 namespace LiveWall.Services;
 
 public static class MemoryService
 {
-    /// <summary>Sugiere una recolección ligera en segundo plano al cerrar la ventana de ajustes.</summary>
+    /// <summary>
+    /// Recolección compactante y bloqueante (dos pasadas, con los finalizadores entre medias).
+    /// Solo se llama al cerrar la ventana de ajustes, nunca desde un temporizador.
+    /// </summary>
     public static void Trim()
     {
         try
         {
-            GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
+            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
         }
         catch
         {

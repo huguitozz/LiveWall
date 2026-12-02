@@ -12,10 +12,12 @@ public sealed class TrayService : IDisposable
     private readonly Forms.ContextMenuStrip _menu;
     private readonly Forms.ToolStripMenuItem _pauseItem;
     private readonly Func<bool> _isPaused;
+    private Icon _currentIcon;
 
     public TrayService(Icon icon, Action open, Action togglePause, Func<bool> isPaused, Action stop, Action exit)
     {
         _isPaused = isPaused;
+        _currentIcon = icon;
 
         var menu = new Forms.ContextMenuStrip
         {
@@ -66,7 +68,14 @@ public sealed class TrayService : IDisposable
         _menu.Invalidate();
     }
 
-    public void SetIcon(Icon icon) => _icon.Icon = icon;
+    /// <summary>Cambia el icono de la bandeja y libera el anterior (NotifyIcon no lo hace).</summary>
+    public void SetIcon(Icon icon)
+    {
+        var old = _currentIcon;
+        _icon.Icon = icon;
+        _currentIcon = icon;
+        if (!ReferenceEquals(old, icon)) old.Dispose();
+    }
 
     public void SetTooltip(string text)
     {

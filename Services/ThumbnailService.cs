@@ -141,6 +141,7 @@ internal static class ThumbnailService
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;   // no dejar los mapas en la caché de imágenes de WPF
             bmp.DecodePixelWidth = 360;
             bmp.UriSource = new Uri(file);
             bmp.EndInit();
