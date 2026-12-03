@@ -318,6 +318,7 @@ public sealed class MpvPlayback : IPlayback
         psi.ArgumentList.Add(needFilters ? "--hwdec=auto-copy-safe" : "--hwdec=auto-safe");
         psi.ArgumentList.Add("--loop-file=inf");
         psi.ArgumentList.Add("--no-osc");
+        psi.ArgumentList.Add("--media-controls=no");   // sin el panel multimedia de Windows (SMTC)
         psi.ArgumentList.Add("--no-osd-bar");
         psi.ArgumentList.Add("--no-input-default-bindings");
         psi.ArgumentList.Add("--input-vo-keyboard=no");
