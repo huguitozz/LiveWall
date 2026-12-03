@@ -31,6 +31,12 @@ public sealed class MpvPlayback : IPlayback
 
     public bool IsLoaded => _process != null && !_process.HasExited;
 
+    /// <summary>
+    /// Se produce (en un hilo secundario) cuando alguien pausa o reanuda mpv desde fuera de la app, por ejemplo con el
+    /// panel multimedia de Windows o las teclas multimedia en versiones de mpv que lo muestran.
+    /// </summary>
+    public event Action<bool>? ExternalPauseChanged;
+
     public MpvPlayback(IntPtr hostHandle, CropRegion? crop = null)
     {
         _hwnd = hostHandle;
@@ -395,6 +401,53 @@ public sealed class MpvPlayback : IPlayback
         _paused = false;
 
         Logger.Write($"mpv: iniciado PID {proc.Id} para {path} (anfitrión 0x{_hwnd.ToInt64():X}).");
+        Task.Run(() => WatchPause(proc, pipeName));
+    }
+
+    /// <summary>Escucha los cambios de «pause» de mpv; si no coinciden con lo que ha pedido la app, es un cambio externo.</summary>
+    private void WatchPause(Process proc, string pipeName)
+    {
+        try
+        {
+            NamedPipeClientStream? client = null;
+            for (int i = 0; i < 40 && client == null; i++)
+            {
+                if (proc.HasExited) return;
+                var c = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut);
+                try { c.Connect(250); client = c; }
+                catch { c.Dispose(); }
+            }
+            if (client == null) return;
+
+            using (client)
+            using (var reader = new StreamReader(client, Encoding.UTF8))
+            {
+                byte[] req = Encoding.UTF8.GetBytes("{\"command\":[\"observe_property\",1,\"pause\"]}\n");
+                client.Write(req, 0, req.Length);
+                client.Flush();
+
+                string? line;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    if (!line.Contains("property-change")) continue;
+                    using var doc = JsonDocument.Parse(line);
+                    var root = doc.RootElement;
+                    if (!root.TryGetProperty("name", out var n) || n.GetString() != "pause") continue;
+                    if (!root.TryGetProperty("data", out var d) || d.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) continue;
+
+                    bool paused = d.GetBoolean();
+                    if (ReferenceEquals(_process, proc) && paused != _paused)
+                    {
+                        _paused = paused;
+                        ExternalPauseChanged?.Invoke(paused);
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // mpv se cerró: se termina la escucha
+        }
     }
 
     public void Unload()

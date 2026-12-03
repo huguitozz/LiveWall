@@ -427,7 +427,15 @@ public sealed class WallpaperManager : IManager, IDisposable
             }
 
             CropRegion? crop = crops != null && crops.TryGetValue(screen.DeviceName, out var c) ? c : null;
-            _playbacks.Add(new MpvPlayback(window.Handle, crop));
+            var mpv = new MpvPlayback(window.Handle, crop);
+            // Si se pausa/reanuda desde fuera (panel multimedia de Windows), la app lo refleja como pausa manual.
+            mpv.ExternalPauseChanged += paused => _dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_manualPause == paused) return;
+                _manualPause = paused;
+                Evaluate();
+            }));
+            _playbacks.Add(mpv);
         }
 
         Evaluate();
