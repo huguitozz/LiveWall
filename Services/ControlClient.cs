@@ -16,7 +16,7 @@ namespace LiveWall.Services;
 /// </summary>
 public sealed class ControlClient : IManager, IDisposable
 {
-    private readonly Dispatcher _ui;
+    private Dispatcher? _ui;
     private readonly BlockingCollection<string> _out = new();
     private readonly ConcurrentDictionary<int, TaskCompletionSource<string?>> _pending = new();
     private NamedPipeClientStream? _pipe;
@@ -27,10 +27,6 @@ public sealed class ControlClient : IManager, IDisposable
     private volatile bool _closing;
     private bool _manualPause;
 
-    public ControlClient(Dispatcher ui)
-    {
-        _ui = ui;
-    }
 
     /// <summary>Ajustes recibidos del proceso de fondo al conectar (la misma instancia se actualiza con sus cambios).</summary>
     public AppSettings Settings { get; private set; } = new();
@@ -60,7 +56,11 @@ public sealed class ControlClient : IManager, IDisposable
 
     // ------------------------------------------------------------------ Conexión
 
-    /// <summary>Intenta conectar durante <paramref name="timeout"/>. Devuelve false si el proceso de fondo no responde.</summary>
+    /// <summary>
+    /// Intenta conectar y recibir los ajustes durante <paramref name="timeout"/> (se puede llamar desde cualquier hilo,
+    /// antes de que exista la interfaz). Devuelve false si el proceso de fondo no responde. Luego hay que llamar a
+    /// <see cref="Start"/>.
+    /// </summary>
     public bool Connect(TimeSpan timeout)
     {
         var pipe = new NamedPipeClientStream(".", IpcNames.Pipe, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
@@ -110,11 +110,17 @@ public sealed class ControlClient : IManager, IDisposable
             return false;
         }
 
+        return true;
+    }
+
+    /// <summary>Empieza a enviar y recibir (los mensajes del proceso de fondo se entregan en el hilo de la interfaz).</summary>
+    public void Start(Dispatcher ui)
+    {
+        _ui = ui;
         _writerThread = new Thread(WriteLoop) { IsBackground = true, Name = "livewall-client-writer" };
         _writerThread.Start();
         _readerThread = new Thread(ReadLoop) { IsBackground = true, Name = "livewall-client-reader" };
         _readerThread.Start();
-        return true;
     }
 
     private void WriteLoop()
@@ -150,7 +156,7 @@ public sealed class ControlClient : IManager, IDisposable
                     continue;
                 }
 
-                _ui.BeginInvoke(new Action(() => OnMessage(msg)));
+                _ui!.BeginInvoke(new Action(() => OnMessage(msg)));
             }
         }
         catch (Exception)
@@ -159,7 +165,7 @@ public sealed class ControlClient : IManager, IDisposable
         }
 
         foreach (var tcs in _pending.Values) tcs.TrySetResult(null);
-        if (!_closing) _ui.BeginInvoke(new Action(() => Disconnected?.Invoke()));
+        if (!_closing) _ui!.BeginInvoke(new Action(() => Disconnected?.Invoke()));
     }
 
     private void OnMessage(IpcMessage msg)

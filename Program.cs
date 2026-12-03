@@ -19,7 +19,7 @@ internal static class Program
             if (args.Contains("--ui"))
                 return RunWindow(AppMode.Ui);
 
-            if (args.Contains("--single") || SettingsService.Load().SingleProcess)
+            if (args.Contains("--single") || SettingsService.ReadSingleProcessFlag())
                 return RunWindow(AppMode.Legacy);
 
             return BackgroundHost.Run(args);
@@ -36,6 +36,16 @@ internal static class Program
     private static int RunWindow(AppMode mode)
     {
         App.Mode = mode;
+
+        // La conexión con el proceso de fondo se hace mientras WPF arranca (son los ~1-2 s de carga):
+        // así cuando la ventana está lista los ajustes ya han llegado.
+        if (mode == AppMode.Ui)
+        {
+            var client = new ControlClient();
+            App.PendingClient = client;
+            App.PendingConnect = System.Threading.Tasks.Task.Run(() => client.Connect(TimeSpan.FromSeconds(2)));
+        }
+
         var app = new App();
         app.InitializeComponent();
         return app.Run();

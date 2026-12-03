@@ -25,6 +25,10 @@ public partial class App : Application
     public static ImageSource? AppIcon { get; private set; }
     public static bool IsExiting { get; private set; }
 
+    /// <summary>Lo fija Program: cliente ya conectándose (en paralelo al arranque de WPF) y su tarea.</summary>
+    public static ControlClient? PendingClient { get; set; }
+    public static System.Threading.Tasks.Task<bool>? PendingConnect { get; set; }
+
     private MainWindow? _main;
 
     // Modo de un solo proceso
@@ -87,8 +91,9 @@ public partial class App : Application
 
         ListenForShow(_uiShowEvent);
 
-        _client = new ControlClient(Dispatcher);
-        if (!_client.Connect(TimeSpan.FromSeconds(2)))
+        _client = PendingClient ?? new ControlClient();
+        bool connected = PendingConnect != null ? PendingConnect.GetAwaiter().GetResult() : _client.Connect(TimeSpan.FromSeconds(2));
+        if (!connected)
         {
             // No hay proceso de fondo (se cerró o falló): se arranca y se reintenta.
             Logger.Write("La ventana no encontró el proceso de fondo; se arranca uno.");
@@ -106,6 +111,7 @@ public partial class App : Application
         }
 
         Logger.Write("Ventana conectada con el proceso de fondo.");
+        _client.Start(Dispatcher);
         Settings = _client.Settings;
         Manager = _client;
         Loc.SetLanguage(Settings.Language);

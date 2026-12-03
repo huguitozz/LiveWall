@@ -26,7 +26,7 @@
     <!-- Ajustes de rendimiento del runtime -->
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
     <ServerGarbageCollector>false</ServerGarbageCollector>
-    <TieredPGO>true</TieredPGO>
+    <TieredPGO>false</TieredPGO>
     <PublishReadyToRun>true</PublishReadyToRun>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>

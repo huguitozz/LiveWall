@@ -47,20 +47,64 @@ public static class SettingsService
     /// </summary>
     public static Action<AppSettings>? Remote { get; set; }
 
+    /// <summary>
+    /// Lectura ligera y de solo lectura del indicador SingleProcess, para elegir el modo de arranque sin migrar ni
+    /// escribir nada (varias copias pueden arrancar a la vez y no deben pisarse el archivo).
+    /// </summary>
+    public static bool ReadSingleProcessFlag()
+    {
+        try
+        {
+            string? text = ReadFileShared();
+            if (text == null) return false;
+            using var doc = JsonDocument.Parse(text);
+            return doc.RootElement.TryGetProperty("SingleProcess", out var v) && v.ValueKind == JsonValueKind.True;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Lee settings.json permitiendo que otro proceso lo tenga abierto; reintenta un momento si está en uso.</summary>
+    private static string? ReadFileShared()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            try
+            {
+                if (!File.Exists(FilePath)) return null;
+                using var fs = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var sr = new StreamReader(fs);
+                return sr.ReadToEnd();
+            }
+            catch (IOException)
+            {
+                System.Threading.Thread.Sleep(60);
+            }
+        }
+        return null;
+    }
+
     public static AppSettings Load()
     {
         AppSettings settings;
         bool existed = File.Exists(FilePath);
         try
         {
-            settings = File.Exists(FilePath)
-                ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options) ?? new AppSettings()
+            string? text = existed ? ReadFileShared() : null;
+            if (existed && text == null)
+                throw new IOException("settings.json está en uso por otro proceso");
+
+            settings = text != null
+                ? JsonSerializer.Deserialize<AppSettings>(text, Options) ?? new AppSettings()
                 : new AppSettings();
         }
         catch (Exception ex)
         {
             Logger.Write("No se pudo leer settings.json: " + ex.Message);
-            try { if (File.Exists(FilePath)) File.Copy(FilePath, FilePath + ".bak", overwrite: true); } catch { }
+            // Antes de que se sobrescriba con los valores por defecto, se guarda una copia para poder recuperarlo.
+            try { if (existed) File.Copy(FilePath, FilePath + ".bad", overwrite: true); } catch { }
             settings = new AppSettings();
         }
 
@@ -119,7 +163,10 @@ public static class SettingsService
         try
         {
             Directory.CreateDirectory(Dir);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, Options));
+            // Se escribe en un archivo temporal y se renombra: nadie puede leer nunca un settings.json a medias.
+            string tmp = FilePath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(settings, Options));
+            File.Move(tmp, FilePath, overwrite: true);
         }
         catch (Exception ex)
         {
