@@ -70,8 +70,10 @@ public sealed class ControlServer : IDisposable
             NamedPipeServerStream? pipe = null;
             try
             {
+                // Asynchronous: con una tubería síncrona, una lectura pendiente bloquea las escrituras por el mismo canal
+                // (Windows serializa la E/S) y el servidor nunca llegaría a contestar a la ventana.
                 pipe = new NamedPipeServerStream(IpcNames.Pipe, PipeDirection.InOut, 1,
-                    PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
+                    PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 pipe.WaitForConnection();
                 Serve(pipe);
             }

@@ -50,8 +50,24 @@ public partial class App : Application
             args.Handled = true;
         };
 
-        if (Mode == AppMode.Ui) StartWindowProcess();
-        else StartSingleProcess(e);
+        if (Mode == AppMode.Ui)
+        {
+            try
+            {
+                StartWindowProcess();
+            }
+            catch (Exception ex)
+            {
+                // Sin esto quedaría un proceso de ventana invisible que impediría abrir otro.
+                Logger.Write("No se pudo abrir la ventana: " + ex);
+                IsExiting = true;
+                Shutdown();
+            }
+        }
+        else
+        {
+            StartSingleProcess(e);
+        }
     }
 
     // ================================================================== Dos procesos: la ventana
@@ -89,6 +105,7 @@ public partial class App : Application
             }
         }
 
+        Logger.Write("Ventana conectada con el proceso de fondo.");
         Settings = _client.Settings;
         Manager = _client;
         Loc.SetLanguage(Settings.Language);

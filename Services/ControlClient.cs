@@ -63,7 +63,7 @@ public sealed class ControlClient : IManager, IDisposable
     /// <summary>Intenta conectar durante <paramref name="timeout"/>. Devuelve false si el proceso de fondo no responde.</summary>
     public bool Connect(TimeSpan timeout)
     {
-        var pipe = new NamedPipeClientStream(".", IpcNames.Pipe, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
+        var pipe = new NamedPipeClientStream(".", IpcNames.Pipe, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         try
         {
             pipe.Connect((int)timeout.TotalMilliseconds);
