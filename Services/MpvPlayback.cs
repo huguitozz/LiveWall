@@ -43,6 +43,31 @@ public sealed class MpvPlayback : IPlayback
         _crop = crop;
     }
 
+    private static bool? _mediaControlsOpt;
+
+    /// <summary>La opción --media-controls existe desde mpv 0.37; con versiones anteriores mpv no arrancaría.</summary>
+    private static bool SupportsMediaControlsOption(string exe)
+    {
+        if (_mediaControlsOpt.HasValue) return _mediaControlsOpt.Value;
+        bool ok = true;   // si no se puede saber, se asume una versión reciente
+        try
+        {
+            var psi = new ProcessStartInfo(exe, "--version") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+            using var p = Process.Start(psi);
+            if (p != null)
+            {
+                string first = p.StandardOutput.ReadLine() ?? "";
+                p.WaitForExit(2000);
+                var m = Regex.Match(first, @"mpv\s+v?0\.(\d+)");
+                if (m.Success) ok = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) >= 37;
+                Logger.Write($"mpv: versión «{first}»; --media-controls {(ok ? "disponible" : "no disponible")}.");
+            }
+        }
+        catch { }
+        _mediaControlsOpt = ok;
+        return ok;
+    }
+
     /// <summary>Busca mpv.exe junto al ejecutable (mpv\mpv.exe o mpv.exe) o en el PATH.</summary>
     public static string? FindExecutable()
     {
@@ -324,7 +349,8 @@ public sealed class MpvPlayback : IPlayback
         psi.ArgumentList.Add(needFilters ? "--hwdec=auto-copy-safe" : "--hwdec=auto-safe");
         psi.ArgumentList.Add("--loop-file=inf");
         psi.ArgumentList.Add("--no-osc");
-        psi.ArgumentList.Add("--media-controls=no");   // sin el panel multimedia de Windows (SMTC)
+        if (SupportsMediaControlsOption(exe))
+            psi.ArgumentList.Add("--media-controls=no");   // sin el panel multimedia de Windows (SMTC)
         psi.ArgumentList.Add("--no-osd-bar");
         psi.ArgumentList.Add("--no-input-default-bindings");
         psi.ArgumentList.Add("--input-vo-keyboard=no");
