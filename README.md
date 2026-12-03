@@ -63,6 +63,15 @@ Si el fondo no aparece o se pone por encima de los iconos, edita `settings.json`
 
 LiveWall necesita la carpeta `mpv` junto a `LiveWall.exe` (va incluida en el instalador). Si falta, no hay fondo animado y el motivo queda anotado en el log.
 
+## Procesos (consumo de memoria)
+
+LiveWall usa **dos procesos** para gastar poca memoria cuando solo está en segundo plano:
+
+- `LiveWall.exe` (el que arranca con Windows): bandeja del sistema, gestor de fondos, programación, rotación y control de mpv. **No carga WPF.**
+- `LiveWall.exe --ui`: la ventana de ajustes. Se lanza al abrirla (icono de la bandeja o doble clic) y **termina del todo al cerrarla**, así que libera toda su memoria. Hablan por una tubería con nombre (solo accesible para tu usuario); el proceso de fondo es el único que escribe `settings.json`.
+
+Si algo fallara con este modo, pon `"SingleProcess": true` en `settings.json` (con LiveWall cerrado) o arranca con `LiveWall.exe --single`: todo vuelve a funcionar en un solo proceso, como antes.
+
 ## Cómo funciona (resumen técnico)
 
 - El fondo es una ventana Win32 nativa **layered (alpha 255)** hija de `Progman`, justo debajo de `SHELLDLL_DefView` (los iconos) y por encima de la capa `WorkerW` de Explorer. En Windows 10 / 11 clásico es hija del `WorkerW` que aparece tras mandar `0x052C` a Progman.

@@ -137,7 +137,7 @@ public partial class MainWindow : Window
     private static readonly string[] VideoExtensions = { ".mp4", ".m4v", ".mov", ".wmv", ".avi", ".mkv", ".webm" };
 
     private readonly AppSettings _s;
-    private readonly WallpaperManager _m;
+    private readonly IManager _m;
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
     private readonly ObservableCollection<VideoEntry> _items = new();
     private FrameworkElement[] _pages = Array.Empty<FrameworkElement>();
@@ -155,7 +155,7 @@ public partial class MainWindow : Window
 
     private const double NavStep = 46;   // alto del botón (42) + margen (4)
 
-    public MainWindow(AppSettings settings, WallpaperManager manager)
+    public MainWindow(AppSettings settings, IManager manager)
     {
         InitializeComponent();
         _s = settings;

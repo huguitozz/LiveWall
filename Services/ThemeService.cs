@@ -59,10 +59,14 @@ public static class ThemeService
     public static Theme Find(string? id) =>
         All.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase)) ?? All[0];
 
+    /// <summary>Elige el tema sin tocar WPF (lo usa el proceso de fondo para pintar la bandeja).</summary>
+    public static void Select(string? id) => Current = Find(id);
+
+    /// <summary>Elige el tema y repinta toda la interfaz WPF (solo en el proceso de la ventana).</summary>
     public static void Apply(string? id)
     {
-        var t = Find(id);
-        Current = t;
+        Select(id);
+        var t = Current;
 
         var app = Application.Current;
         if (app != null)
@@ -110,27 +114,33 @@ public static class ThemeService
 
     // ------------------------------------------------------------------ Utilidades de color
 
-    public static Color C(string hex, byte alpha = 0xFF)
+    // OJO: Rgb, D y Mix no usan tipos de WPF a propósito: el proceso de fondo los llama sin cargar PresentationCore.
+    private static (byte R, byte G, byte B) Rgb(string hex)
     {
         hex = hex.TrimStart('#');
-        return Color.FromArgb(alpha,
-            Convert.ToByte(hex.Substring(0, 2), 16),
-            Convert.ToByte(hex.Substring(2, 2), 16),
-            Convert.ToByte(hex.Substring(4, 2), 16));
+        return (Convert.ToByte(hex.Substring(0, 2), 16),
+                Convert.ToByte(hex.Substring(2, 2), 16),
+                Convert.ToByte(hex.Substring(4, 2), 16));
+    }
+
+    public static Color C(string hex, byte alpha = 0xFF)
+    {
+        var (r, g, b) = Rgb(hex);
+        return Color.FromArgb(alpha, r, g, b);
     }
 
     /// <summary>Mismo color en System.Drawing (bandeja del sistema).</summary>
     public static DColor D(string hex)
     {
-        var c = C(hex);
-        return DColor.FromArgb(c.R, c.G, c.B);
+        var (r, g, b) = Rgb(hex);
+        return DColor.FromArgb(r, g, b);
     }
 
     /// <summary>Mezcla de dos colores (t = 0 → a, t = 1 → b).</summary>
     public static string Mix(string a, string b, double t)
     {
-        var x = C(a);
-        var y = C(b);
+        var x = Rgb(a);
+        var y = Rgb(b);
         byte M(byte p, byte q) => (byte)Math.Round(p + (q - p) * t);
         return $"#{M(x.R, y.R):X2}{M(x.G, y.G):X2}{M(x.B, y.B):X2}";
     }

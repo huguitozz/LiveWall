@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Windows;
@@ -12,19 +11,34 @@ using LiveWall.Views;
 
 namespace LiveWall;
 
+/// <summary>Ui: solo la ventana (habla con el proceso de fondo). Legacy: todo en un solo proceso (SingleProcess).</summary>
+public enum AppMode { Legacy, Ui }
+
 public partial class App : Application
 {
+    /// <summary>Lo fija Program antes de arrancar.</summary>
+    public static AppMode Mode { get; set; } = AppMode.Legacy;
+
     public static App Instance => (App)Current;
     public static AppSettings Settings { get; private set; } = new();
-    public static WallpaperManager Manager { get; private set; } = null!;
+    public static IManager Manager { get; private set; } = null!;
     public static ImageSource? AppIcon { get; private set; }
     public static bool IsExiting { get; private set; }
 
+    private MainWindow? _main;
+
+    // Modo de un solo proceso
+    private WallpaperManager? _legacyManager;
     private Mutex? _mutex;
     private bool _ownsMutex;
     private EventWaitHandle? _showEvent;
     private TrayService? _tray;
-    private MainWindow? _main;
+
+    // Modo ventana
+    private ControlClient? _client;
+    private Mutex? _uiMutex;
+    private bool _ownsUiMutex;
+    private EventWaitHandle? _uiShowEvent;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -36,6 +50,74 @@ public partial class App : Application
             args.Handled = true;
         };
 
+        if (Mode == AppMode.Ui) StartWindowProcess();
+        else StartSingleProcess(e);
+    }
+
+    // ================================================================== Dos procesos: la ventana
+
+    private void StartWindowProcess()
+    {
+        // Una sola ventana: si ya hay otra, se le pide que se ponga delante y esta termina.
+        _uiMutex = new Mutex(true, IpcNames.UiMutex, out bool created);
+        _ownsUiMutex = created;
+        _uiShowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, IpcNames.UiShowEvent);
+        if (!created)
+        {
+            _uiShowEvent.Set();
+            Shutdown();
+            return;
+        }
+
+        ListenForShow(_uiShowEvent);
+
+        _client = new ControlClient(Dispatcher);
+        if (!_client.Connect(TimeSpan.FromSeconds(2)))
+        {
+            // No hay proceso de fondo (se cerró o falló): se arranca y se reintenta.
+            Logger.Write("La ventana no encontró el proceso de fondo; se arranca uno.");
+            Launcher.Spawn("--background");
+            if (!_client.Connect(TimeSpan.FromSeconds(20)))
+            {
+                Logger.Write("La ventana no pudo conectar con el proceso de fondo.");
+                System.Windows.MessageBox.Show(
+                    "No se pudo conectar con LiveWall en segundo plano. Ciérralo desde el Administrador de tareas y ábrelo de nuevo.",
+                    "LiveWall", MessageBoxButton.OK, MessageBoxImage.Warning);
+                IsExiting = true;
+                Shutdown();
+                return;
+            }
+        }
+
+        Settings = _client.Settings;
+        Manager = _client;
+        Loc.SetLanguage(Settings.Language);
+        ThemeService.Apply(Settings.Theme);
+        SettingsService.Remote = _client.PushSettings;   // el proceso de fondo es el único que escribe settings.json
+
+        _client.ExitRequested += () =>
+        {
+            IsExiting = true;
+            Shutdown();
+        };
+        _client.Disconnected += () =>
+        {
+            Logger.Write("Se perdió la conexión con el proceso de fondo; se cierra la ventana.");
+            IsExiting = true;
+            Shutdown();
+        };
+
+        CreateAppIcon();
+        ThemeService.Changed += UpdateWindowIcons;
+
+        OfferSamples();
+        ShowMain();
+    }
+
+    // ================================================================== Un solo proceso (SingleProcess)
+
+    private void StartSingleProcess(StartupEventArgs e)
+    {
         // Instancia única: si ya hay una abierta, se le pide que muestre su ventana y esta termina.
         _mutex = new Mutex(true, @"Local\LiveWall.SingleInstance", out bool created);
         _ownsMutex = created;
@@ -47,20 +129,7 @@ public partial class App : Application
             return;
         }
 
-        var showEvent = _showEvent;
-        new Thread(() =>
-        {
-            try
-            {
-                while (!IsExiting)
-                {
-                    if (showEvent.WaitOne(500))
-                        Dispatcher.BeginInvoke(new Action(ShowMain));
-                }
-            }
-            catch (ObjectDisposedException) { }
-        })
-        { IsBackground = true, Name = "livewall-show-listener" }.Start();
+        ListenForShow(_showEvent);
 
         Settings = SettingsService.Load();
         Loc.SetLanguage(Settings.Language);
@@ -81,48 +150,87 @@ public partial class App : Application
         }
         catch { }
 
-        Manager = new WallpaperManager(Settings);
-        Manager.Start();
+        var manager = new WallpaperManager(Settings);
+        _legacyManager = manager;
+        Manager = manager;
+        manager.Start();
 
         _tray = new TrayService(
             icon,
             open: ShowMain,
-            togglePause: () => Manager.ManualPause = !Manager.ManualPause,
-            isPaused: () => Manager.ManualPause,
-            stop: () => Manager.Apply(null),
+            togglePause: () => manager.ManualPause = !manager.ManualPause,
+            isPaused: () => manager.ManualPause,
+            stop: () => manager.Apply(null),
             exit: ExitApp);
 
-        // Al cambiar de tema se repinta el menú de la bandeja y se regenera el icono (bandeja y ventana).
         ThemeService.Changed += () =>
         {
             _tray?.ApplyTheme();
             _tray?.RefreshIcon();   // bandeja: icono del tema con su insignia de estado
-            try
-            {
-                using var plain = TrayService.CreateIcon();   // ventana: icono del tema sin insignia
-                var src = Imaging.CreateBitmapSourceFromHIcon(plain.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-                src.Freeze();
-                AppIcon = src;
-                foreach (Window w in Windows) w.Icon = src;
-            }
-            catch { }
+            UpdateWindowIcons();
         };
 
-        Manager.StatusChanged += status =>
+        manager.StatusChanged += status =>
         {
             _tray?.SetTooltip("LiveWall - " + status);
-            _tray?.SetState(Manager.PlayState);
+            _tray?.SetState(manager.PlayState);
         };
-        Manager.ErrorOccurred += message => _tray?.Balloon("LiveWall", message);
+        manager.ErrorOccurred += message => _tray?.Balloon("LiveWall", message);
 
         bool nothingConfigured = Settings.Library.Count == 0;
         OfferSamples();
         if (!background || !Settings.StartMinimized || nothingConfigured)
             ShowMain();
 
-        Manager.CheckSchedule(force: true); // si hay programación, pone el vídeo que toca a esta hora
-        Manager.Rebuild(); // arranca el vídeo guardado, si lo hay
-        Manager.SweepCaches(); // borra restos de vídeos que ya no están en la biblioteca
+        manager.CheckSchedule(force: true); // si hay programación, pone el vídeo que toca a esta hora
+        manager.Rebuild(); // arranca el vídeo guardado, si lo hay
+        manager.SweepCaches(); // borra restos de vídeos que ya no están en la biblioteca
+    }
+
+    // ================================================================== Común
+
+    private void ListenForShow(EventWaitHandle showEvent)
+    {
+        new Thread(() =>
+        {
+            try
+            {
+                while (!IsExiting)
+                {
+                    if (showEvent.WaitOne(500))
+                        Dispatcher.BeginInvoke(new Action(ShowMain));
+                }
+            }
+            catch (ObjectDisposedException) { }
+        })
+        { IsBackground = true, Name = "livewall-show-listener" }.Start();
+    }
+
+    /// <summary>Icono de la ventana (se dibuja por código, con los colores del tema).</summary>
+    private void CreateAppIcon()
+    {
+        try
+        {
+            using var icon = TrayService.CreateIcon();
+            var source = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            source.Freeze();
+            AppIcon = source;
+        }
+        catch { }
+    }
+
+    /// <summary>Al cambiar de tema, el icono de las ventanas se vuelve a dibujar (sin insignia de estado).</summary>
+    private void UpdateWindowIcons()
+    {
+        try
+        {
+            using var plain = TrayService.CreateIcon();
+            var src = Imaging.CreateBitmapSourceFromHIcon(plain.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            src.Freeze();
+            AppIcon = src;
+            foreach (Window w in Windows) w.Icon = src;
+        }
+        catch { }
     }
 
     /// <summary>Primera vez que se abre la app (instalación nueva): ofrece importar los fondos de ejemplo.</summary>
@@ -150,6 +258,13 @@ public partial class App : Application
             window.Closed += (_, _) =>
             {
                 if (ReferenceEquals(_main, window)) _main = null;
+
+                // Con el proceso de ventana aparte, cerrar la ventana termina el proceso: libera toda su memoria.
+                if (Mode == AppMode.Ui)
+                {
+                    IsExiting = true;
+                    Shutdown();
+                }
             };
             _main = window;
         }
@@ -163,54 +278,46 @@ public partial class App : Application
         if (IsExiting) return;
         IsExiting = true;
 
-        Manager.Stop();
+        if (Mode == AppMode.Ui)
+        {
+            // Primero se cierra la ventana (envía sus últimos ajustes) y después se pide al proceso de fondo que salga.
+            _main?.Close();
+            _client?.RequestExit();
+            Shutdown();
+            return;
+        }
+
+        _legacyManager?.Stop();
         SettingsService.Save(Settings);
         _tray?.Dispose();
         _main?.Close();
         Shutdown();
     }
 
-    /// <summary>Reinicia la aplicación (necesario para el modo de renderizado y el límite de FPS).</summary>
-    public void Restart()
-    {
-        try
-        {
-            string? exe = Environment.ProcessPath;
-            if (exe == null || string.Equals(System.IO.Path.GetFileNameWithoutExtension(exe), "dotnet",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                // Ejecutando con "dotnet run": no hay .exe propio que relanzar.
-                Logger.Write("Reinicio automático no disponible con 'dotnet run'; ciérrala y ábrela a mano.");
-                return;
-            }
-
-            SettingsService.Save(Settings);
-            Manager.Stop();
-            ReleaseMutex();
-            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false });
-        }
-        catch (Exception ex)
-        {
-            Logger.Write("No se pudo reiniciar: " + ex.Message);
-        }
-        ExitApp();
-    }
-
-    private void ReleaseMutex()
+    private void ReleaseMutexes()
     {
         if (_mutex != null && _ownsMutex)
         {
             try { _mutex.ReleaseMutex(); } catch { }
             _ownsMutex = false;
         }
+
+        if (_uiMutex != null && _ownsUiMutex)
+        {
+            try { _uiMutex.ReleaseMutex(); } catch { }
+            _ownsUiMutex = false;
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         IsExiting = true;
-        ReleaseMutex();
+        _client?.Dispose();   // envía lo pendiente (últimos ajustes) antes de cerrar la tubería
+        ReleaseMutexes();
         _mutex?.Dispose();
+        _uiMutex?.Dispose();
         _showEvent?.Dispose();
+        _uiShowEvent?.Dispose();
         base.OnExit(e);
     }
 }

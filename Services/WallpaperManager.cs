@@ -16,7 +16,7 @@ namespace LiveWall.Services;
 /// Crea los anfitriones de fondo (uno por monitor), el motor de vídeo, decide cuándo pausar o
 /// descargar el vídeo y aplica los ajustes. Todo se ejecuta en el hilo de la interfaz.
 /// </summary>
-public sealed class WallpaperManager : IDisposable
+public sealed class WallpaperManager : IManager, IDisposable
 {
     private static readonly HashSet<string> IgnoredClasses = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -458,6 +458,32 @@ public sealed class WallpaperManager : IDisposable
         }
 
         foreach (var p in _playbacks) p.Configure(_s);
+        Evaluate();
+    }
+
+    /// <summary>
+    /// Proceso de fondo: la ventana (otro proceso) envía sus ajustes y aquí se adoptan. Los datos que cambia el propio
+    /// gestor (vídeo en uso, bolsa de la rotación y próximo cambio) se conservan; solo se rehacen en los casos en que
+    /// la ventana los cambiaba a mano en el modo de un solo proceso (cambiar el intervalo o el grupo de la rotación).
+    /// </summary>
+    public void AdoptSettings(AppSettings incoming)
+    {
+        var queue = _s.RotationQueue;
+        var next = _s.RotationNextChange;
+        var current = _s.CurrentVideo;
+        double oldHours = _s.RotationHours;
+        bool poolChanged = _s.RotationUsePool != incoming.RotationUsePool ||
+                           !_s.RotationPool.SequenceEqual(incoming.RotationPool, StringComparer.OrdinalIgnoreCase);
+
+        _s.CopyFrom(incoming);
+
+        _s.RotationQueue = poolChanged ? new List<string>() : queue;
+        _s.RotationNextChange = next;
+        _s.CurrentVideo = current;
+        if (Math.Abs(_s.RotationHours - oldHours) > 1e-9 && next > DateTime.Now)
+            _s.RotationNextChange = DateTime.Now.AddHours(_s.RotationHours);
+
+        SettingsService.Save(_s);
         Evaluate();
     }
 
@@ -1059,7 +1085,11 @@ public sealed class WallpaperManager : IDisposable
             slot.Video = null;
             changed = true;
         }
-        if (changed) SettingsService.Save(_s);
+        if (changed)
+        {
+            SettingsService.Save(_s);
+            LibraryChanged?.Invoke();   // la ventana (si es otro proceso) recibe las franjas y el grupo ya limpios
+        }
 
         if (_optimizeKey != null && _optimizeKey.StartsWith(path + "|", StringComparison.OrdinalIgnoreCase))
             CancelOptimize();

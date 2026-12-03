@@ -90,4 +90,20 @@ public class AppSettings
 
     /// <summary>Tema de color: violet, ocean, forest, sunset, midnight.</summary>
     public string Theme { get; set; } = "violet";
+
+    /// <summary>
+    /// Avanzado (se edita a mano en settings.json). false = dos procesos: uno pequeño en segundo plano (bandeja, programación,
+    /// mpv) y la ventana en otro que se cierra del todo al cerrarla. true = todo en un solo proceso, como en versiones antiguas.
+    /// </summary>
+    public bool SingleProcess { get; set; } = false;
+
+    /// <summary>Copia todos los ajustes de <paramref name="other"/> en este objeto (conserva la instancia).</summary>
+    public void CopyFrom(AppSettings other)
+    {
+        foreach (var p in typeof(AppSettings).GetProperties())
+        {
+            if (p.CanRead && p.CanWrite && p.GetIndexParameters().Length == 0)
+                p.SetValue(this, p.GetValue(other));
+        }
+    }
 }

@@ -1,7 +1,4 @@
 using System;
-using System.Windows.Controls;
-using System.Windows.Interop;
-using System.Windows.Media;
 using LiveWall.Models;
 using Forms = System.Windows.Forms;
 

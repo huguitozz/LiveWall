@@ -19,6 +19,34 @@ public static class SettingsService
         Converters = { new JsonStringEnumConverter() }
     };
 
+    // JSON en una sola línea para la tubería entre procesos.
+    private static readonly JsonSerializerOptions PipeJson = new()
+    {
+        WriteIndented = false,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    public static string ToJson(AppSettings settings) => JsonSerializer.Serialize(settings, PipeJson);
+
+    public static AppSettings? FromJson(string? json)
+    {
+        try
+        {
+            return string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<AppSettings>(json, PipeJson);
+        }
+        catch (Exception ex)
+        {
+            Logger.Write("Ajustes recibidos no válidos: " + ex.Message);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// En el proceso de la ventana, los ajustes no se escriben en disco: se envían al proceso de fondo, que es el único
+    /// que guarda settings.json (así nunca se pisan dos copias).
+    /// </summary>
+    public static Action<AppSettings>? Remote { get; set; }
+
     public static AppSettings Load()
     {
         AppSettings settings;
@@ -80,6 +108,14 @@ public static class SettingsService
 
     public static void Save(AppSettings settings)
     {
+        var remote = Remote;
+        if (remote != null)
+        {
+            try { remote(settings); }
+            catch (Exception ex) { Logger.Write("No se pudieron enviar los ajustes: " + ex.Message); }
+            return;
+        }
+
         try
         {
             Directory.CreateDirectory(Dir);
@@ -106,7 +142,10 @@ public static class Logger
                 Directory.CreateDirectory(SettingsService.Dir);
                 var fi = new FileInfo(FilePath);
                 if (fi.Exists && fi.Length > 1_000_000) fi.Delete();
-                File.AppendAllText(FilePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {message}{Environment.NewLine}");
+                // Dos procesos (fondo y ventana) escriben en el mismo log: se abre permitiendo escritura compartida.
+                using var fs = new FileStream(FilePath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                using var sw = new StreamWriter(fs);
+                sw.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {message}");
             }
         }
         catch
