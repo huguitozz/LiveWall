@@ -505,6 +505,17 @@ public sealed class MpvPlayback : IPlayback
         });
     }
 
+    /// <summary>Fuerza el estado de pausa (reenviándolo a mpv aunque la app crea que ya está así).</summary>
+    public void ForcePaused(bool paused)
+    {
+        if (!IsLoaded) return;
+        _paused = paused;
+        SendCommand("set_property", "pause", paused);
+    }
+
+    /// <summary>Olvida el estado de pausa conocido: la siguiente llamada a SetPaused lo reenvía a mpv.</summary>
+    public void ForgetPauseState() => _paused = !_paused;
+
     public void SetPaused(bool paused)
     {
         if (!IsLoaded || paused == _paused) return;

@@ -42,6 +42,7 @@ public sealed class WallpaperManager : IManager, IDisposable
 
     private bool _locked;
     private bool _manualPause;
+    private DateTime _ignoreExternalUntil = DateTime.MinValue;   // tras reanudar el equipo se ignoran pausas «externas»
     private bool _stopped;
     private bool _loadFailed;
     private int _builtFpsLimit;
@@ -431,7 +432,16 @@ public sealed class WallpaperManager : IManager, IDisposable
             // Si se pausa/reanuda desde fuera (panel multimedia de Windows), la app lo refleja como pausa manual.
             mpv.ExternalPauseChanged += paused => _dispatcher.BeginInvoke(new Action(() =>
             {
+                if (DateTime.UtcNow < _ignoreExternalUntil)
+                {
+                    // Tras suspender/hibernar, mpv puede pausarse solo: no cuenta como pausa del usuario; se corrige.
+                    Logger.Write($"mpv cambió de pausa por su cuenta tras reanudar el equipo (pause={paused}); se restablece.");
+                    mpv.ForcePaused(!paused);
+                    Evaluate();
+                    return;
+                }
                 if (_manualPause == paused) return;
+                Logger.Write($"Pausa externa en mpv (pause={paused}); se refleja en la app.");
                 _manualPause = paused;
                 Evaluate();
             }));
@@ -1199,8 +1209,23 @@ public sealed class WallpaperManager : IManager, IDisposable
     private void OnPowerChanged(object? sender, PowerModeChangedEventArgs e)
     {
         if (e.Mode != PowerModes.Resume) return;
+        _ignoreExternalUntil = DateTime.UtcNow.AddSeconds(30);
         _dispatcher.BeginInvoke(new Action(() =>
         {
+            // Las reglas de pausa se reevalúan unos segundos después, cuando el sistema ya está estable.
+            foreach (int ms in new[] { 4000, 12000 })
+            {
+                var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+                t.Tick += (_, _) =>
+                {
+                    t.Stop();
+                    Logger.Write($"Tras reanudar: manual={_manualPause}, bloqueada={_locked}.");
+                    foreach (var p in _playbacks) if (p is MpvPlayback mp && mp.IsLoaded) mp.ForgetPauseState();
+                    Evaluate();
+                };
+                t.Start();
+            }
+
             // Tras suspender, la programación se pone al día (franja que toque / rotaciones pendientes).
             string? before = _s.CurrentVideo;
             CheckSchedule();
