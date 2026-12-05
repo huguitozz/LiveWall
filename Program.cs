@@ -22,12 +22,32 @@ internal static class Program
             if (args.Contains("--single") || SettingsService.ReadSingleProcessFlag())
                 return RunWindow(AppMode.Legacy);
 
+            // El proceso de fondo no carga WPF (que ya es sensible a la escala), así que sin esto Windows lo trata como
+            // «sin soporte de DPI» y le da tamaños virtualizados: con escala del 125 % el fondo salía a 1536x864.
+            MakeDpiAware();
             return BackgroundHost.Run(args);
         }
         catch (Exception ex)
         {
             Logger.Write("Fallo fatal: " + ex);
             return 1;
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+
+    private static void MakeDpiAware()
+    {
+        try
+        {
+            // PER_MONITOR_AWARE_V2 (-4); si el sistema no lo admite, SYSTEM_AWARE (-2).
+            if (!SetProcessDpiAwarenessContext(new IntPtr(-4)))
+                SetProcessDpiAwarenessContext(new IntPtr(-2));
+        }
+        catch (Exception ex)
+        {
+            Logger.Write("No se pudo activar la sensibilidad a DPI: " + ex.Message);
         }
     }
 
