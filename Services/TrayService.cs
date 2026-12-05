@@ -121,30 +121,26 @@ public sealed class TrayService : IDisposable
                 ThemeService.D(theme.Grad1), ThemeService.D(theme.Grad2), 45f);
             g.FillEllipse(bg, 1, 1, 30, 30);
             using var white = new SolidBrush(Color.White);
-            if (state == PlayState.None)
-            {
-                g.FillPolygon(white, new[] { new Point(12, 9), new Point(12, 23), new Point(24, 16) });
-            }
-            else
-            {
-                // Con insignia, el triángulo se desplaza arriba a la izquierda para no chocar con ella.
-                g.FillPolygon(white, new[] { new Point(8, 6), new Point(8, 20), new Point(18, 13) });
+            // El triángulo va siempre centrado en el círculo (su centro de gravedad queda en 16,16).
+            g.FillPolygon(white, new[] { new Point(12, 9), new Point(12, 23), new Point(24, 16) });
 
-                // Insignia abajo a la derecha: aro oscuro + círculo de color + símbolo.
+            if (state != PlayState.None)
+            {
+                // Insignia pequeña abajo a la derecha, sin tocar el triángulo: aro oscuro + círculo de color + símbolo.
                 using var ring = new SolidBrush(Color.FromArgb(11, 13, 20));
-                g.FillEllipse(ring, 13, 13, 19, 19);
+                g.FillEllipse(ring, 18, 18, 14, 14);
                 bool paused = state == PlayState.Paused;
                 using var fill = new SolidBrush(paused ? Color.FromArgb(255, 176, 32) : Color.FromArgb(61, 220, 132));
-                g.FillEllipse(fill, 15, 15, 15, 15);
+                g.FillEllipse(fill, 19.5f, 19.5f, 11, 11);
                 using var glyph = new SolidBrush(Color.FromArgb(11, 13, 20));
                 if (paused)
                 {
-                    g.FillRectangle(glyph, 19f, 19f, 2.6f, 7f);
-                    g.FillRectangle(glyph, 24f, 19f, 2.6f, 7f);
+                    g.FillRectangle(glyph, 22.4f, 22f, 2f, 6f);
+                    g.FillRectangle(glyph, 26.1f, 22f, 2f, 6f);
                 }
                 else
                 {
-                    g.FillPolygon(glyph, new[] { new PointF(20f, 19f), new PointF(20f, 26f), new PointF(26.5f, 22.5f) });
+                    g.FillPolygon(glyph, new[] { new PointF(23.2f, 21.8f), new PointF(23.2f, 28.2f), new PointF(28.6f, 25f) });
                 }
             }
         }
