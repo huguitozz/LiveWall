@@ -1,0 +1,19 @@
+name: LiveWall Windows
+on:
+  push:
+    branches: [fix/rustyfiles-dock]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build LiveWall.csproj -c Release -o "${{ runner.temp }}/LiveWall"
+      - shell: pwsh
+        run: ./tests/RustyFiles.ps1 "${{ runner.temp }}/LiveWall/LiveWall.dll"
