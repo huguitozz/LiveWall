@@ -40,6 +40,9 @@ internal static class DesktopHost
         IntPtr progman = NativeMethods.FindWindow("Progman", null);
         if (progman == IntPtr.Zero) return default;
 
+        if (mode == EmbedMode.Auto && RustyFiles.OwnsDesktop(progman, out uint pid))
+            return RustyFiles.FindHost(progman, pid);
+
         IntPtr defViewInProgman = NativeMethods.FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
         int progmanEx = NativeMethods.GetWindowLong(progman, NativeMethods.GWL_EXSTYLE);
         bool raised = defViewInProgman != IntPtr.Zero ||
@@ -96,12 +99,13 @@ internal static class DesktopHost
     }
 
     /// <summary>Convierte el anfitrión (ventana popup nativa) en hija del escritorio.</summary>
-    public static void Embed(IntPtr hwnd, HostInfo host, System.Drawing.Rectangle screenBounds)
+    public static bool Embed(IntPtr hwnd, HostInfo host, System.Drawing.Rectangle screenBounds)
     {
         int ex = NativeMethods.GetWindowLong(hwnd, NativeMethods.GWL_EXSTYLE);
         ex |= NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE;
         ex &= ~NativeMethods.WS_EX_APPWINDOW;
         if (host.Layered) ex |= NativeMethods.WS_EX_LAYERED;
+        else ex &= ~NativeMethods.WS_EX_LAYERED;
         NativeMethods.SetWindowLong(hwnd, NativeMethods.GWL_EXSTYLE, ex);
 
         // Totalmente opaca: sin esto DWM no compone la ventana en el escritorio "raised".
@@ -114,12 +118,16 @@ internal static class DesktopHost
         int style = NativeMethods.GetWindowLong(hwnd, NativeMethods.GWL_STYLE);
         style &= ~(NativeMethods.WS_POPUP | NativeMethods.WS_CAPTION | NativeMethods.WS_THICKFRAME |
                    NativeMethods.WS_SYSMENU | NativeMethods.WS_MINIMIZEBOX | NativeMethods.WS_MAXIMIZEBOX);
-        style |= NativeMethods.WS_CHILD | NativeMethods.WS_VISIBLE | NativeMethods.WS_CLIPCHILDREN;
+        style |= NativeMethods.WS_CHILD | NativeMethods.WS_CLIPCHILDREN;
         NativeMethods.SetWindowLong(hwnd, NativeMethods.GWL_STYLE, style);
 
+        // GetParent devuelve el propietario mientras la ventana siga siendo WS_POPUP.
+        // Place la muestra solo después de comprobar el anclaje.
+        if (NativeMethods.GetParent(hwnd) != host.Parent) return false;
         Place(hwnd, host, screenBounds);
 
         if (host.Layered) PushExplorerLayersToBottom(host.Parent);
+        return true;
     }
 
     public static void Place(IntPtr hwnd, HostInfo host, System.Drawing.Rectangle screenBounds, bool frameChanged = true)

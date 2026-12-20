@@ -44,6 +44,7 @@ public sealed class WallpaperManager : IManager, IDisposable
     private bool _manualPause;
     private DateTime _ignoreExternalUntil = DateTime.MinValue;   // tras reanudar el equipo se ignoran pausas «externas»
     private bool _stopped;
+    private bool _waitingForDesktop;
     private bool _loadFailed;
     private int _builtFpsLimit;
     private bool _builtMuted;
@@ -342,6 +343,7 @@ public sealed class WallpaperManager : IManager, IDisposable
 
     private void RebuildCore()
     {
+        _waitingForDesktop = false;
         _stopped = false;
         _loadFailed = false;
         _lastRebuild = DateTime.Now;
@@ -420,6 +422,14 @@ public sealed class WallpaperManager : IManager, IDisposable
             if (!window.Attached)
             {
                 CloseAll();
+                if (NativeMethods.FindWindow("Progman", null) == IntPtr.Zero)
+                {
+                    _waitingForDesktop = true;
+                    SetStatus(Loc.T("Esperando al escritorio", "Waiting for desktop"));
+                    Logger.Write("Si usas Rusty Files, activa Desktop > Live wallpaper apps.");
+                    ApplyPriority();
+                    return;
+                }
                 Fail(Loc.T("No se pudo anclar el fondo al escritorio. Revisa el log en la carpeta de datos.",
                            "Could not attach wallpaper to the desktop. Check the log in the data folder."));
                 SetStatus(Loc.T("Sin fondo animado", "No live wallpaper"));
@@ -509,6 +519,7 @@ public sealed class WallpaperManager : IManager, IDisposable
     public void Stop()
     {
         if (_stopped) return;
+        _waitingForDesktop = false;
         _stopped = true;
         _rebuildId++;
         CancelOptimize();
@@ -538,6 +549,12 @@ public sealed class WallpaperManager : IManager, IDisposable
 
     private void Evaluate()
     {
+        if (_waitingForDesktop)
+        {
+            if (!_rebuilding && !_stopped && NativeMethods.FindWindow("Progman", null) != IntPtr.Zero)
+                Rebuild(force: true);
+            return;
+        }
         if (_windows.Count == 0)
         {
             SetStatus(Loc.T("Sin fondo animado", "No live wallpaper"));
@@ -556,6 +573,12 @@ public sealed class WallpaperManager : IManager, IDisposable
         }
 
         foreach (var w in _windows) w.EnsureAttached();
+        if (_windows.Any(w => !w.Attached))
+        {
+            if (!_rebuilding && (DateTime.Now - _lastRebuild).TotalSeconds > 3)
+                Rebuild(force: true);
+            return;
+        }
 
         string? globalReason = null;
         if (_manualPause)
@@ -725,6 +748,8 @@ public sealed class WallpaperManager : IManager, IDisposable
             NativeMethods.GetWindowThreadProcessId(hwnd, out uint pid);
             if (pid == self) return true;
             if (IsIgnoredProcess(pid, out string procName)) return true;
+            if (fullscreen && RustyFiles.IsOverlay(procName, maximized,
+                    NativeMethods.GetWindowLong(hwnd, NativeMethods.GWL_STYLE))) return true;
 
             _titleBuf.Clear();
             NativeMethods.GetWindowText(hwnd, _titleBuf, _titleBuf.Capacity);
@@ -873,7 +898,8 @@ public sealed class WallpaperManager : IManager, IDisposable
 
     public void RefreshStatus()
     {
-        if (!HasWallpaper)
+        if (_waitingForDesktop) Evaluate();
+        else if (!HasWallpaper)
             SetStatus(Loc.T("Sin fondo animado", "No live wallpaper"));
         else
             Evaluate();

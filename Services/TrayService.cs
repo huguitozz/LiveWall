@@ -42,11 +42,18 @@ public sealed class TrayService : IDisposable
 
         var stopItem = new Forms.ToolStripMenuItem(Loc.T("Detener fondo animado", "Stop live wallpaper"), null, (_, _) => stop());
         menu.Items.Add(stopItem);
+        var rustyHelp = new Forms.ToolStripMenuItem("Rusty Files…");
+        rustyHelp.Click += (_, _) => Forms.MessageBox.Show(Loc.T(
+            "En Rusty Files, abre Ajustes → Escritorio y activa «Live wallpaper apps». En Dock, desactiva «Flat background» y baja la opacidad. Solo los menús translúcidos dejan ver el vídeo.",
+            "In Rusty Files, go to Settings → Desktop and enable Live wallpaper apps. Under Dock, turn off Flat background and lower the opacity. Only translucent menus show the video."),
+            "LiveWall · Rusty Files", Forms.MessageBoxButtons.OK, Forms.MessageBoxIcon.Information);
+        menu.Items.Add(rustyHelp);
         menu.Items.Add(new Forms.ToolStripSeparator());
         var exitItem = new Forms.ToolStripMenuItem(Loc.T("Salir", "Exit"), null, (_, _) => exit());
         menu.Items.Add(exitItem);
         menu.Opening += (_, _) =>
         {
+            rustyHelp.Visible = RustyFiles.IsRunning();
             openItem.Text = Loc.T("Abrir LiveWall", "Open LiveWall");
             _pauseItem.Text = _isPaused() ? Loc.T("Reanudar", "Resume") : Loc.T("Pausar", "Pause");
             stopItem.Text = Loc.T("Detener fondo animado", "Stop live wallpaper");

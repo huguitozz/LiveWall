@@ -48,6 +48,14 @@ Para generar la versión distribuible:
 
 Los usuarios que reciban el instalador o la carpeta `publish` **no necesitan** el SDK, el runtime de .NET ni mpv.
 
+## Rusty Files con el dock activado
+
+1. En Rusty Files abre **Ajustes → Escritorio → Live wallpaper apps** y activa el interruptor (`desktop_live_wallpaper`). Si falta, actualiza Rusty Files a una versión que lo incluya. Así el escritorio muestra el vídeo detrás de sus iconos. Si usas Rusty Files como shell, también crea la capa que necesita LiveWall.
+2. En **Dock** desactiva **Flat background** (`dock_opaque`) y ajusta la opacidad. Activa el cristal de Alt+Tab si también usas ese selector. Los paneles y submenús que Rusty Files dibuja opacos o con una imagen fija no pueden mostrar el vídeo en directo.
+3. En LiveWall deja `Embed` en `Auto`. El menú de la bandeja ofrece **Rusty Files…** mientras se ejecuta. LiveWall no cambia los ajustes de otra aplicación.
+
+Para comprobarlo, inicia el vídeo, abre el dock, Inicio, un menú contextual y un submenú y comprueba el movimiento en las zonas translúcidas. Maximiza una carpeta y restáurala para comprobar la pausa automática. Con dos monitores, comprueba cada uno por separado. En modo shell, arranca LiveWall antes de activar el interruptor y comprueba que al activarlo sale de «Esperando al escritorio».
+
 ## Datos y solución de problemas
 
 Los ajustes y el log están en `%AppData%\LiveWall` (botón «Abrir carpeta de datos y log» en General):

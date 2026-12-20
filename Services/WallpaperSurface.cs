@@ -121,14 +121,19 @@ public sealed class WallpaperSurface : IDisposable
             return false;
         }
 
-        DesktopHost.Embed(_host.Handle, info, _bounds);
+        if (!DesktopHost.Embed(_host.Handle, info, _bounds))
+        {
+            Logger.Write("SetParent falló en " + info.Layout);
+            Attached = false;
+            return false;
+        }
         _info = info;
-        Attached = true;
 
         bool parentOk = NativeMethods.GetParent(_host.Handle) == info.Parent;
         Logger.Write($"Windows {Environment.OSVersion.Version}: anfitrión en {DeviceName}, layout {info.Layout}, " +
                      $"padre 0x{info.Parent.ToInt64():X}, layered={info.Layered}, reparentado={(parentOk ? "sí" : "NO")}, " +
                      $"visible={(NativeMethods.IsWindowVisible(_host.Handle) ? "sí" : "NO")}.");
+        Attached = parentOk;
         return parentOk;
     }
 
